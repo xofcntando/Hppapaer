@@ -37,6 +37,8 @@ def create_app():
         MAX_CONTENT_LENGTH=8 * 1024 * 1024,
         ORG_NAME=os.environ.get("ORG_NAME", "Your Hospital Name"),
     )
+    if os.environ.get("RENDER") and not os.environ.get("SECRET_KEY"):
+        raise RuntimeError("SECRET_KEY must be set in production")
     db.init_app(app)
 
     from .views import bp

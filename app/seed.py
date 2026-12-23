@@ -93,8 +93,13 @@ def seed_all():
     name = os.environ.get("ADMIN_NAME", "Administrator")
     u = User.query.filter_by(email=email).first()
     if not u:
+        pw = os.environ.get("ADMIN_PASSWORD")
+        if not pw:
+            if os.environ.get("RENDER"):
+                raise RuntimeError("ADMIN_PASSWORD must be set in production")
+            pw = "change-me-now"  # local development only
         u = User(email=email, name=name, role="admin")
-        u.set_password(os.environ.get("ADMIN_PASSWORD", "change-me-now"))
+        u.set_password(pw)
         db.session.add(u)
     elif "ADMIN_NAME" in os.environ and u.name != name:
         u.name = name  # keep the display name in sync with the env var
