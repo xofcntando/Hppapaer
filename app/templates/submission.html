@@ -1,0 +1,15 @@
+{% extends "base.html" %}{% block title %}{{ s.template.name }}{% endblock %}{% block content %}
+<div class="row noprint" style="margin-bottom:16px;max-width:794px;margin-inline:auto">
+<a href="{{ url_for('main.patient', pid=s.patient_id) }}">← {{ s.patient.full_name }}</a><span style="flex:1"></span>
+{% if s.status == 'draft' %}<a class="btn ghost" href="{{ url_for('main.submission_edit', sid=s.id) }}">Edit draft</a>{% endif %}
+{% if print_mode %}<button class="btn" onclick="window.print()">Print</button>{% else %}<a class="btn" href="{{ url_for('main.submission_print', sid=s.id) }}" target="_blank">Print view</a>{% endif %}</div>
+<article class="paper">
+<header><div><h1>{{ s.template.name }}</h1><div class="org">{{ org }}</div></div>
+<img src="{{ url_for('static', filename='img/logo-lockup.png') }}" alt="" style="height:42px;background:#0b0e14;border-radius:4px;padding:2px"></header>
+<div class="id"><span><b>Patient:</b> {{ s.patient.full_name }}</span><span><b>MRN:</b> {{ s.patient.mrn }}</span>
+<span><b>DOB:</b> {{ s.patient.dob.strftime('%d %b %Y') }}</span><span><b>Sex:</b> {{ s.patient.sex or '—' }}</span></div>
+{% for sec in s.template.schema %}<h3>{{ sec.title }}</h3><dl>
+{% for f in sec.fields %}{% set v = s.data.get(f.name) %}<dt>{{ f.label }}</dt><dd>{% if v is sameas true %}☒ Yes{% elif v is sameas false %}☐ No{% elif v is iterable and v is not string %}{{ v|join(', ') }}{% elif f.type == 'signature' and v %}<span style="font-family:'Brush Script MT',cursive;font-size:20px">{{ v }}</span>{% else %}{{ v or '' }}{% endif %}</dd>{% endfor %}</dl>{% endfor %}
+<footer><div>Record #{{ s.id }} · form v{{ s.template_version }}<br>Created by {{ s.author.name if s.author }} on {{ s.created_at.strftime('%d %b %Y %H:%M') }} UTC</div>
+<div style="text-align:right">{% if s.status == 'final' %}<span class="stamp">FINAL - signed by {{ s.signer.name }}</span><br>{{ s.signed_at.strftime('%d %b %Y %H:%M') }} UTC{% else %}<span class="stamp draft">DRAFT - not signed</span>{% endif %}</div></footer>
+</article>{% endblock %}

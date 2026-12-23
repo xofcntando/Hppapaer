@@ -1,0 +1,30 @@
+# Render Blueprint: New > Blueprint > pick this repo.
+databases:
+  - name: paperless-db
+    plan: free            # free Postgres expires after 30 days; use basic-256mb+ for real use
+    databaseName: paperless
+    user: paperless
+
+services:
+  - type: web
+    name: ntandomods-paperless
+    runtime: python
+    plan: free
+    buildCommand: pip install -r requirements.txt
+    startCommand: gunicorn wsgi:app --bind 0.0.0.0:$PORT --workers 2 --timeout 60
+    healthCheckPath: /healthz
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.12.6
+      - key: DATABASE_URL
+        fromDatabase:
+          name: paperless-db
+          property: connectionString
+      - key: SECRET_KEY
+        generateValue: true
+      - key: ADMIN_EMAIL
+        value: admin@example.com   # change me
+      - key: ADMIN_PASSWORD
+        generateValue: true        # read it in the Render dashboard > Environment
+      - key: ORG_NAME
+        value: Your Hospital Name

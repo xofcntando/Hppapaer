@@ -1,0 +1,15 @@
+{% extends "base.html" %}{% block content %}
+<h1>{{ org }}</h1><p class="sub">Paperwork, digitised.</p>
+<div class="grid g4">
+<div class="card stat"><b>{{ stats.patients }}</b><span>Patients</span></div>
+<div class="card stat"><b>{{ stats.drafts }}</b><span>Drafts awaiting sign-off</span></div>
+<div class="card stat"><b>{{ stats.final }}</b><span>Finalised records</span></div>
+<div class="card stat"><b>{{ stats.templates }}</b><span>Form templates</span></div></div>
+<h2>Drafts awaiting sign-off</h2><div class="card">
+{% if drafts %}<table><tr><th>Form</th><th>Patient</th><th>Updated</th><th></th></tr>
+{% for s in drafts %}<tr><td>{{ s.template.name }}</td><td>{{ s.patient.full_name }}</td><td>{{ s.updated_at.strftime('%d %b %H:%M') }}</td><td><a href="{{ url_for('main.submission', sid=s.id) }}">Open</a></td></tr>{% endfor %}</table>
+{% else %}<span class="muted">Nothing pending.</span>{% endif %}</div>
+<h2>Recently finalised</h2><div class="card">
+{% if recent %}<table><tr><th>Form</th><th>Patient</th><th>Signed</th><th></th></tr>
+{% for s in recent %}<tr><td>{{ s.template.name }}</td><td>{{ s.patient.full_name }}</td><td>{{ s.signed_at.strftime('%d %b %H:%M') }}</td><td><a href="{{ url_for('main.submission', sid=s.id) }}">View</a></td></tr>{% endfor %}</table>
+{% else %}<span class="muted">No finalised forms yet.</span>{% endif %}</div>{% endblock %}

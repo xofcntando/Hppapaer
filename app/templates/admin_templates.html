@@ -1,0 +1,14 @@
+{% extends "base.html" %}{% block content %}
+<h1>Form templates</h1><p class="sub">Each template is a digital copy of one paper form.</p>
+<div class="card"><table><tr><th>Name</th><th>Slug</th><th>Version</th></tr>{% for t in templates %}<tr><td>{{ t.name }}</td><td><code>{{ t.slug }}</code></td><td>v{{ t.version }}</td></tr>{% endfor %}</table></div>
+<h2>Add or update a template</h2>
+<form method="post" class="card"><input type="hidden" name="csrf" value="{{ csrf }}">
+<div class="grid g2"><div><label>Name</label><input name="name" required></div><div><label>Slug (reusing a slug updates it)</label><input name="slug" required></div></div>
+<label>Description</label><input name="description">
+<label>Schema (JSON)</label><textarea class="mono" name="schema" rows="12" required>[
+  {"title": "Section", "fields": [
+    {"name": "example", "label": "Example field", "type": "text", "required": true}
+  ]}
+]</textarea>
+<p class="muted" style="font-size:13px">Field types: text, textarea, number, date, time, datetime-local, select, radio, checkbox, checkboxes, signature. select/radio/checkboxes need an "options" list.</p>
+<button class="btn">Save template</button></form>{% endblock %}

@@ -1,0 +1,11 @@
+{% extends "base.html" %}{% block content %}
+<h1>New patient</h1><p class="sub">An MRN is assigned automatically.</p>
+<form method="post" class="card" style="max-width:640px"><input type="hidden" name="csrf" value="{{ csrf }}">
+<div class="grid g2"><div><label>First name <span class="req">*</span></label><input name="first_name" value="{{ f.get('first_name','') }}" required></div>
+<div><label>Last name <span class="req">*</span></label><input name="last_name" value="{{ f.get('last_name','') }}" required></div>
+<div><label>Date of birth <span class="req">*</span></label><input type="date" name="dob" max="{{ today }}" value="{{ f.get('dob','') }}" required></div>
+<div><label>Sex</label><select name="sex"><option></option>{% for o in ['Female','Male','Other'] %}<option {{ 'selected' if f.get('sex')==o }}>{{ o }}</option>{% endfor %}</select></div>
+<div><label>Phone</label><input name="phone" value="{{ f.get('phone','') }}"></div>
+<div><label>Next of kin</label><input name="next_of_kin" value="{{ f.get('next_of_kin','') }}"></div></div>
+<label>Address</label><input name="address" value="{{ f.get('address','') }}">
+<p><button class="btn">Create patient</button></p></form>{% endblock %}

@@ -1,0 +1,18 @@
+{% extends "base.html" %}{% block content %}
+<h1>{{ t.name }}</h1><p class="sub">{{ p.full_name }} · {{ p.mrn }}{% if sub %} · editing draft #{{ sub.id }}{% endif %}</p>
+<form method="post" class="card" style="max-width:760px"><input type="hidden" name="csrf" value="{{ csrf }}">
+{% for sec in t.schema %}<h2 style="margin-top:{{ '0' if loop.first else '28px' }}">{{ sec.title }}</h2>
+{% for f in sec.fields %}{% set v = data.get(f.name, '') %}
+{% if f.type == 'checkbox' %}<label class="opt" style="margin-top:14px"><input type="checkbox" name="{{ f.name }}" {{ 'checked' if v }}> {{ f.label }}{% if f.required %} <span class="req">&nbsp;*</span>{% endif %}</label><br>
+{% else %}<label>{{ f.label }}{% if f.required %} <span class="req">*</span>{% endif %}</label>
+{% if f.type == 'textarea' %}<textarea name="{{ f.name }}" rows="3">{{ v }}</textarea>
+{% elif f.type == 'select' %}<select name="{{ f.name }}"><option></option>{% for o in f.options %}<option {{ 'selected' if v==o }}>{{ o }}</option>{% endfor %}</select>
+{% elif f.type == 'radio' %}{% for o in f.options %}<label class="opt"><input type="radio" name="{{ f.name }}" value="{{ o }}" {{ 'checked' if v==o }}>{{ o }}</label>{% endfor %}
+{% elif f.type == 'checkboxes' %}{% for o in f.options %}<label class="opt"><input type="checkbox" name="{{ f.name }}" value="{{ o }}" {{ 'checked' if v and o in v }}>{{ o }}</label>{% endfor %}
+{% elif f.type == 'signature' %}<input name="{{ f.name }}" value="{{ v }}" style="font-family:'Brush Script MT',cursive;font-size:22px" placeholder="Type full name to sign">
+{% else %}<input type="{{ f.type }}" name="{{ f.name }}" value="{{ v }}" {% if f.step %}step="{{ f.step }}"{% endif %} {% if f.min is defined %}min="{{ f.min }}"{% endif %} {% if f.max is defined %}max="{{ f.max }}"{% endif %}>{% endif %}
+{% endif %}{% endfor %}{% endfor %}
+<div class="row" style="margin-top:24px"><button class="btn ghost" name="action" value="draft">Save draft</button>
+{% if user.role in ['admin','clinician'] %}<button class="btn" name="action" value="finalize" onclick="return confirm('Finalise and sign? This locks the record.')">Finalise &amp; sign</button>
+{% else %}<span class="muted">Only clinicians can finalise &amp; sign.</span>{% endif %}
+<a href="{{ url_for('main.patient', pid=p.id) }}" class="muted">Cancel</a></div></form>{% endblock %}

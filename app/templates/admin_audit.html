@@ -1,0 +1,4 @@
+{% extends "base.html" %}{% block content %}
+<h1>Audit log</h1><p class="sub">Who did what, and when. Last 300 events.</p>
+<div class="card"><table><tr><th>When (UTC)</th><th>User</th><th>Action</th><th>Target</th><th>Detail</th><th>IP</th></tr>
+{% for l in logs %}<tr><td>{{ l.at.strftime('%d %b %H:%M:%S') }}</td><td>{{ l.user.name if l.user else '—' }}</td><td>{{ l.action }}</td><td>{{ l.target }}</td><td>{{ l.detail }}</td><td>{{ l.ip }}</td></tr>{% endfor %}</table></div>{% endblock %}

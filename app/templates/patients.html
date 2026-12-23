@@ -1,0 +1,6 @@
+{% extends "base.html" %}{% block content %}
+<div class="row spread"><div><h1>Patients</h1><p class="sub">Search by name, MRN or phone.</p></div><a class="btn" href="{{ url_for('main.patient_new') }}">+ New patient</a></div>
+<form class="row" style="margin-bottom:14px"><input name="q" value="{{ q }}" placeholder="Search…" style="max-width:360px"><button class="btn ghost">Search</button></form>
+<div class="card"><table><tr><th>MRN</th><th>Name</th><th>DOB</th><th>Phone</th><th></th></tr>
+{% for p in patients %}<tr><td>{{ p.mrn }}</td><td>{{ p.full_name }}</td><td>{{ p.dob.strftime('%d %b %Y') }}</td><td>{{ p.phone or '' }}</td><td><a href="{{ url_for('main.patient', pid=p.id) }}">Open</a></td></tr>
+{% else %}<tr><td colspan="5" class="muted">No patients found.</td></tr>{% endfor %}</table></div>{% endblock %}
