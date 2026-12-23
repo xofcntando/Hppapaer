@@ -24,7 +24,9 @@ services:
         generateValue: true
       - key: ADMIN_EMAIL
         value: admin@example.com   # change me
+      - key: ADMIN_NAME
+        value: Ntando
       - key: ADMIN_PASSWORD
-        generateValue: true        # read it in the Render dashboard > Environment
+        sync: false                # you type this in Render when creating the Blueprint (never stored in git)
       - key: ORG_NAME
         value: Your Hospital Name

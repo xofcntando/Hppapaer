@@ -90,8 +90,12 @@ def seed_all():
         if not FormTemplate.query.filter_by(slug=t["slug"]).first():
             db.session.add(FormTemplate(**t))
     email = os.environ.get("ADMIN_EMAIL", "admin@example.com").lower()
-    if not User.query.filter_by(email=email).first():
-        u = User(email=email, name="Administrator", role="admin")
+    name = os.environ.get("ADMIN_NAME", "Administrator")
+    u = User.query.filter_by(email=email).first()
+    if not u:
+        u = User(email=email, name=name, role="admin")
         u.set_password(os.environ.get("ADMIN_PASSWORD", "change-me-now"))
         db.session.add(u)
+    elif "ADMIN_NAME" in os.environ and u.name != name:
+        u.name = name  # keep the display name in sync with the env var
     db.session.commit()
