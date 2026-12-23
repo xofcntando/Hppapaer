@@ -289,19 +289,43 @@ def admin_templates():
 def admin_users():
     if request.method == "POST":
         email = request.form["email"].strip().lower()
-        if User.query.filter_by(email=email).first():
+        name = request.form["name"].strip()
+        pw = request.form.get("password", "")
+        generated = not pw
+        if generated:
+            pw = secrets.token_urlsafe(9)
+        if not name or "@" not in email:
+            flash("Enter a name and a valid email.", "error")
+        elif User.query.filter_by(email=email).first():
             flash("That email already exists.", "error")
-        elif request.form["role"] not in ROLES or len(request.form["password"]) < 10:
+        elif request.form["role"] not in ROLES or len(pw) < 10:
             flash("Pick a valid role and a password of at least 10 characters.", "error")
         else:
-            u = User(email=email, name=request.form["name"].strip(), role=request.form["role"])
-            u.set_password(request.form["password"])
+            u = User(email=email, name=name, role=request.form["role"], must_change_password=True)
+            u.set_password(pw)
             db.session.add(u)
             db.session.commit()
             audit("user_create", f"user:{u.id}", u.role)
-            flash("User created.", "ok")
+            flash(f"User created. Sign-in: {email} / temporary password: {pw}  (shown once; they must change it at first sign-in)", "ok")
         return redirect(url_for("main.admin_users"))
     return render_template("admin_users.html", users=User.query.order_by(User.name).all(), roles=ROLES)
+
+
+@bp.route("/admin/users/<int:uid>/role", methods=["POST"])
+@login_required({"admin"})
+def admin_user_role(uid):
+    u = db.get_or_404(User, uid)
+    role = request.form.get("role")
+    if role not in ROLES:
+        abort(400)
+    if u.id == g.user.id:
+        flash("You cannot change your own role.", "error")
+    else:
+        u.role = role
+        db.session.commit()
+        audit("user_role", f"user:{u.id}", role)
+        flash(f"{u.name} is now {role}.", "ok")
+    return redirect(url_for("main.admin_users"))
 
 
 @bp.route("/admin/audit")
