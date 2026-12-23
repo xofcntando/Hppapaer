@@ -25,8 +25,10 @@ def migrate_columns():
 def create_app():
     app = Flask(__name__)
     uri = os.environ.get("DATABASE_URL", "sqlite:///paperless.db")
-    if uri.startswith("postgres://"):
-        uri = uri.replace("postgres://", "postgresql://", 1)
+    # Always use the psycopg2 driver explicitly (newer SQLAlchemy may default to psycopg3).
+    for prefix in ("postgres://", "postgresql://"):
+        if uri.startswith(prefix):
+            uri = "postgresql+psycopg2://" + uri[len(prefix):]
     app.config.update(
         SQLALCHEMY_DATABASE_URI=uri,
         SECRET_KEY=os.environ.get("SECRET_KEY", "dev-only-change-me"),
