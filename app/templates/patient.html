@@ -1,8 +1,19 @@
 {% extends "base.html" %}{% block content %}
-<div class="row spread"><div><h1>{{ p.full_name }}</h1><p class="sub">{{ p.mrn }} · DOB {{ p.dob.strftime('%d %b %Y') }} · {{ p.sex or '—' }} · {{ p.phone or 'no phone' }}</p></div></div>
+<div class="row spread"><div><h1>{{ p.full_name }} <a href="{{ url_for('main.patient_edit', pid=p.id) }}" style="font-size:13px;font-weight:400">edit</a></h1><p class="sub">{{ p.mrn }} · DOB {{ p.dob.strftime('%d %b %Y') }} · {{ p.sex or '—' }} · {{ p.phone or 'no phone' }}</p></div></div>
 <div class="card"><b>Start a form</b><div class="row" style="margin-top:10px">
 {% for t in templates %}<a class="btn ghost" href="{{ url_for('main.form_new', pid=p.id, slug=t.slug) }}" title="{{ t.description }}">+ {{ t.name }}</a>{% endfor %}</div></div>
 <h2>Records</h2><div class="card"><table><tr><th>Form</th><th>Status</th><th>Created</th><th>By</th><th></th></tr>
 {% for s in subs %}<tr><td>{{ s.template.name }}</td><td><span class="badge {{ s.status }}">{{ s.status }}</span></td><td>{{ s.created_at.strftime('%d %b %Y %H:%M') }}</td><td>{{ s.author.name if s.author }}</td><td><a href="{{ url_for('main.submission', sid=s.id) }}">Open</a></td></tr>
 {% else %}<tr><td colspan="5" class="muted">No records yet.</td></tr>{% endfor %}</table></div>
+<h2>Scans &amp; attachments</h2><div class="card">
+<table><tr><th>File</th><th>Note</th><th>Linked to</th><th>Uploaded</th><th></th></tr>
+{% for a in p.attachments %}<tr><td><a href="{{ url_for('main.attachment_get', aid=a.id) }}" target="_blank">{{ a.filename }}</a> <span class="muted">({{ (a.size/1024)|round|int }} KB)</span></td><td>{{ a.description or '' }}</td>
+<td>{% if a.submission %}<a href="{{ url_for('main.submission', sid=a.submission_id) }}">{{ a.submission.template.name }} #{{ a.submission_id }}</a>{% else %}—{% endif %}</td>
+<td>{{ a.uploaded_at.strftime('%d %b %Y') }}{% if a.uploader %} · {{ a.uploader.name }}{% endif %}</td>
+<td>{% if user.role == 'admin' %}<form method="post" action="{{ url_for('main.attachment_delete', aid=a.id) }}" onsubmit="return confirm('Delete this file permanently?')"><input type="hidden" name="csrf" value="{{ csrf }}"><button class="btn ghost" style="padding:4px 10px">Delete</button></form>{% endif %}</td></tr>
+{% else %}<tr><td colspan="5" class="muted">No files yet.</td></tr>{% endfor %}</table>
+<form method="post" enctype="multipart/form-data" action="{{ url_for('main.attachment_upload', pid=p.id) }}" class="row" style="margin-top:14px">
+<input type="hidden" name="csrf" value="{{ csrf }}"><input type="file" name="file" accept=".pdf,.png,.jpg,.jpeg" required style="max-width:280px">
+<input name="description" placeholder="Note (optional)" style="max-width:240px"><button class="btn ghost">Upload scan</button></form>
+<span class="muted" style="font-size:12px">PDF, PNG or JPG, up to 8 MB.</span></div>
 <h2>Details</h2><div class="card muted">Address: {{ p.address or '—' }}<br>Next of kin: {{ p.next_of_kin or '—' }}</div>{% endblock %}

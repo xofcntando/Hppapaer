@@ -1,7 +1,25 @@
 import os
 from flask import Flask
+from sqlalchemy import inspect, text
 from .models import db
 from .seed import seed_all
+
+
+NEW_COLUMNS = {
+    "user": [("must_change_password", "BOOLEAN DEFAULT FALSE"), ("failed_logins", "INTEGER DEFAULT 0"), ("locked_until", "TIMESTAMP")],
+    "submission": [("amends_id", "INTEGER"), ("amend_reason", "VARCHAR(400)")],
+}
+
+
+def migrate_columns():
+    """create_all() never alters existing tables, so add any columns introduced after first deploy."""
+    insp = inspect(db.engine)
+    for table, cols in NEW_COLUMNS.items():
+        have = {c["name"] for c in insp.get_columns(table)}
+        for name, ddl in cols:
+            if name not in have:
+                db.session.execute(text(f'ALTER TABLE "{table}" ADD COLUMN {name} {ddl}'))
+    db.session.commit()
 
 
 def create_app():
@@ -16,6 +34,7 @@ def create_app():
         SESSION_COOKIE_SAMESITE="Lax",
         SESSION_COOKIE_SECURE=bool(os.environ.get("RENDER")),
         PERMANENT_SESSION_LIFETIME=60 * 60 * 8,
+        MAX_CONTENT_LENGTH=8 * 1024 * 1024,
         ORG_NAME=os.environ.get("ORG_NAME", "Your Hospital Name"),
     )
     db.init_app(app)
@@ -25,5 +44,6 @@ def create_app():
 
     with app.app_context():
         db.create_all()
+        migrate_columns()
         seed_all()
     return app

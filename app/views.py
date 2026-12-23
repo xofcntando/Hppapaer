@@ -3,11 +3,13 @@ import secrets
 from datetime import date, datetime
 from functools import wraps
 
-from flask import (Blueprint, abort, current_app, flash, g, redirect,
+from datetime import timedelta
+
+from flask import (Blueprint, Response, abort, current_app, flash, g, redirect,
                    render_template, request, session, url_for)
 from sqlalchemy import or_
 
-from .models import AuditLog, FormTemplate, Patient, Submission, User, db, now
+from .models import Attachment, AuditLog, FormTemplate, Patient, Submission, User, db, now
 
 bp = Blueprint("main", __name__)
 
@@ -29,6 +31,9 @@ def load_user():
     if g.user and not g.user.active:
         session.clear()
         g.user = None
+    if (g.user and g.user.must_change_password
+            and request.endpoint not in ("main.account_password", "main.logout", "static")):
+        return redirect(url_for("main.account_password"))
     if request.method == "POST":
         tok = session.get("csrf")
         if not tok or tok != request.form.get("csrf"):
@@ -74,6 +79,14 @@ def parse_form(template, form):
     return data, errors
 
 
+def finalize_sub(sub):
+    sub.status, sub.signed_by, sub.signed_at = "final", g.user.id, now()
+    if sub.amends_id:
+        orig = db.session.get(Submission, sub.amends_id)
+        if orig and orig.status == "final":
+            orig.status = "superseded"
+
+
 def next_mrn():
     year = date.today().year
     n = Patient.query.count() + 1
@@ -93,7 +106,12 @@ def healthz():
 def login():
     if request.method == "POST":
         u = User.query.filter_by(email=request.form["email"].strip().lower()).first()
+        if u and u.locked_until and u.locked_until > now():
+            flash("Account temporarily locked after too many failed attempts. Try again in 15 minutes.", "error")
+            return render_template("login.html")
         if u and u.active and u.check_password(request.form["password"]):
+            u.failed_logins, u.locked_until = 0, None
+            db.session.commit()
             session.clear()
             session.permanent = True
             session["uid"] = u.id
@@ -101,6 +119,11 @@ def login():
             audit("login", f"user:{u.id}")
             nxt = request.args.get("next", "")
             return redirect(nxt if nxt.startswith("/") and not nxt.startswith("//") else url_for("main.dashboard"))
+        if u:
+            u.failed_logins = (u.failed_logins or 0) + 1
+            if u.failed_logins >= 5:
+                u.failed_logins, u.locked_until = 0, now() + timedelta(minutes=15)
+            db.session.commit()
         flash("Wrong email or password.", "error")
     return render_template("login.html")
 
@@ -187,7 +210,7 @@ def form_new(pid, slug):
             return render_template("form_fill.html", p=p, t=t, data=data, sub=None)
         s = Submission(patient_id=p.id, template_id=t.id, template_version=t.version, data=data, created_by=g.user.id)
         if finalize:
-            s.status, s.signed_by, s.signed_at = "final", g.user.id, now()
+            finalize_sub(s)
         db.session.add(s)
         db.session.commit()
         audit("form_finalize" if finalize else "form_create", f"submission:{s.id}", t.slug)
@@ -215,8 +238,8 @@ def submission_print(sid):
 @login_required()
 def submission_edit(sid):
     s = db.get_or_404(Submission, sid)
-    if s.status == "final":
-        flash("Finalized records are locked.", "error")
+    if s.status != "draft":
+        flash("Finalised records are locked. Use Amend to correct them.", "error")
         return redirect(url_for("main.submission", sid=sid))
     if request.method == "POST":
         data, errors = parse_form(s.template, request.form)
@@ -229,7 +252,7 @@ def submission_edit(sid):
             return render_template("form_fill.html", p=s.patient, t=s.template, data=data, sub=s)
         s.data = data
         if finalize:
-            s.status, s.signed_by, s.signed_at = "final", g.user.id, now()
+            finalize_sub(s)
         db.session.commit()
         audit("form_finalize" if finalize else "form_update", f"submission:{s.id}")
         return redirect(url_for("main.submission", sid=s.id))
@@ -285,3 +308,151 @@ def admin_users():
 @login_required({"admin"})
 def admin_audit():
     return render_template("admin_audit.html", logs=AuditLog.query.order_by(AuditLog.id.desc()).limit(300).all())
+
+
+# ---------- patient edit ----------
+@bp.route("/patients/<int:pid>/edit", methods=["GET", "POST"])
+@login_required()
+def patient_edit(pid):
+    p = db.get_or_404(Patient, pid)
+    if request.method == "POST":
+        f = request.form
+        try:
+            p.dob = datetime.strptime(f["dob"], "%Y-%m-%d").date()
+        except ValueError:
+            flash("Enter a valid date of birth.", "error")
+            return render_template("patient_form.html", f=f, edit=p)
+        p.first_name, p.last_name = f["first_name"].strip(), f["last_name"].strip()
+        p.sex, p.phone = f.get("sex"), f.get("phone", "").strip()
+        p.address, p.next_of_kin = f.get("address", "").strip(), f.get("next_of_kin", "").strip()
+        db.session.commit()
+        audit("patient_update", f"patient:{p.id}")
+        return redirect(url_for("main.patient", pid=p.id))
+    f = {"first_name": p.first_name, "last_name": p.last_name, "dob": p.dob.isoformat(), "sex": p.sex,
+         "phone": p.phone, "address": p.address, "next_of_kin": p.next_of_kin}
+    return render_template("patient_form.html", f=f, edit=p)
+
+
+# ---------- amend a finalised record ----------
+@bp.route("/submissions/<int:sid>/amend", methods=["POST"])
+@login_required(SIGN_ROLES)
+def submission_amend(sid):
+    s = db.get_or_404(Submission, sid)
+    reason = request.form.get("reason", "").strip()
+    if s.status != "final":
+        flash("Only finalised records can be amended.", "error")
+    elif not reason:
+        flash("Give a reason for the amendment.", "error")
+    elif Submission.query.filter_by(amends_id=s.id, status="draft").first():
+        flash("An amendment draft already exists for this record.", "error")
+    else:
+        n = Submission(patient_id=s.patient_id, template_id=s.template_id, template_version=s.template_version,
+                       data=dict(s.data), created_by=g.user.id, amends_id=s.id, amend_reason=reason[:400])
+        db.session.add(n)
+        db.session.commit()
+        audit("form_amend_start", f"submission:{s.id}", f"new:{n.id} {reason}")
+        flash("Amendment draft created. The original stays on file until you finalise this one.", "ok")
+        return redirect(url_for("main.submission_edit", sid=n.id))
+    return redirect(url_for("main.submission", sid=sid))
+
+
+# ---------- attachments ----------
+ALLOWED = {".pdf": "application/pdf", ".png": "image/png", ".jpg": "image/jpeg", ".jpeg": "image/jpeg"}
+MAGIC = {"application/pdf": b"%PDF", "image/png": b"\x89PNG", "image/jpeg": b"\xff\xd8\xff"}
+
+
+@bp.route("/patients/<int:pid>/attachments", methods=["POST"])
+@login_required()
+def attachment_upload(pid):
+    p = db.get_or_404(Patient, pid)
+    f = request.files.get("file")
+    back = url_for("main.patient", pid=pid)
+    if not f or not f.filename:
+        flash("Choose a file.", "error")
+        return redirect(back)
+    name = f.filename.rsplit("/", 1)[-1].rsplit("\\", 1)[-1][:200]
+    ext = "." + name.rsplit(".", 1)[-1].lower() if "." in name else ""
+    ctype = ALLOWED.get(ext)
+    data = f.read()
+    if not ctype or not data.startswith(MAGIC[ctype]):
+        flash("Only genuine PDF, PNG or JPG files are accepted.", "error")
+        return redirect(back)
+    sid = request.form.get("submission_id", type=int)
+    if sid and not (db.session.get(Submission, sid) and db.session.get(Submission, sid).patient_id == pid):
+        sid = None
+    a = Attachment(patient_id=pid, submission_id=sid, filename=name, content_type=ctype, size=len(data), data=data,
+                   description=request.form.get("description", "").strip()[:200], uploaded_by=g.user.id)
+    db.session.add(a)
+    db.session.commit()
+    audit("attachment_upload", f"attachment:{a.id}", f"patient:{p.id} {name}")
+    flash("File uploaded.", "ok")
+    return redirect(request.form.get("next") if (request.form.get("next") or "").startswith("/") else back)
+
+
+@bp.route("/attachments/<int:aid>")
+@login_required()
+def attachment_get(aid):
+    a = db.get_or_404(Attachment, aid)
+    audit("attachment_view", f"attachment:{a.id}")
+    safe = "".join(c for c in a.filename if c.isalnum() or c in "._- ") or "file"
+    return Response(a.data, mimetype=a.content_type, headers={
+        "Content-Disposition": f'inline; filename="{safe}"', "X-Content-Type-Options": "nosniff",
+        "Content-Security-Policy": "sandbox", "Cache-Control": "private, no-store"})
+
+
+@bp.route("/attachments/<int:aid>/delete", methods=["POST"])
+@login_required({"admin"})
+def attachment_delete(aid):
+    a = db.get_or_404(Attachment, aid)
+    pid = a.patient_id
+    audit("attachment_delete", f"attachment:{a.id}", a.filename)
+    db.session.delete(a)
+    db.session.commit()
+    flash("Attachment deleted.", "ok")
+    return redirect(url_for("main.patient", pid=pid))
+
+
+# ---------- accounts ----------
+@bp.route("/account/password", methods=["GET", "POST"])
+@login_required()
+def account_password():
+    if request.method == "POST":
+        cur, new = request.form["current"], request.form["new"]
+        if not g.user.check_password(cur):
+            flash("Current password is wrong.", "error")
+        elif len(new) < 10 or new != request.form["confirm"] or new == cur:
+            flash("New password must be 10+ characters, different from the old one, and match the confirmation.", "error")
+        else:
+            g.user.set_password(new)
+            g.user.must_change_password = False
+            db.session.commit()
+            audit("password_change", f"user:{g.user.id}")
+            flash("Password updated.", "ok")
+            return redirect(url_for("main.dashboard"))
+    return render_template("account_password.html")
+
+
+@bp.route("/admin/users/<int:uid>/reset", methods=["POST"])
+@login_required({"admin"})
+def admin_user_reset(uid):
+    u = db.get_or_404(User, uid)
+    temp = secrets.token_urlsafe(9)
+    u.set_password(temp)
+    u.must_change_password, u.failed_logins, u.locked_until = True, 0, None
+    db.session.commit()
+    audit("password_reset", f"user:{u.id}")
+    flash(f"Temporary password for {u.email}: {temp}  (shown once; they must change it at next sign-in)", "ok")
+    return redirect(url_for("main.admin_users"))
+
+
+@bp.route("/admin/users/<int:uid>/toggle", methods=["POST"])
+@login_required({"admin"})
+def admin_user_toggle(uid):
+    u = db.get_or_404(User, uid)
+    if u.id == g.user.id:
+        flash("You cannot deactivate yourself.", "error")
+    else:
+        u.active = not u.active
+        db.session.commit()
+        audit("user_activate" if u.active else "user_deactivate", f"user:{u.id}")
+    return redirect(url_for("main.admin_users"))

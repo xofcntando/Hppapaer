@@ -3,6 +3,12 @@
 <a href="{{ url_for('main.patient', pid=s.patient_id) }}">← {{ s.patient.full_name }}</a><span style="flex:1"></span>
 {% if s.status == 'draft' %}<a class="btn ghost" href="{{ url_for('main.submission_edit', sid=s.id) }}">Edit draft</a>{% endif %}
 {% if print_mode %}<button class="btn" onclick="window.print()">Print</button>{% else %}<a class="btn" href="{{ url_for('main.submission_print', sid=s.id) }}" target="_blank">Print view</a>{% endif %}</div>
+{% if not print_mode %}<div style="max-width:794px;margin:0 auto 16px" class="noprint">
+{% if s.status == 'superseded' %}<div class="flash error">Superseded. {% for a in s.amendments %}{% if a.status == 'final' %}<a href="{{ url_for('main.submission', sid=a.id) }}">View the corrected version (#{{ a.id }})</a>{% endif %}{% endfor %} Kept on file for the audit trail.</div>{% endif %}
+{% if s.amends_id %}<div class="flash ok">Amendment of <a href="{{ url_for('main.submission', sid=s.amends_id) }}">record #{{ s.amends_id }}</a>. Reason: {{ s.amend_reason }}</div>{% endif %}
+{% if s.status == 'final' and user.role in ['admin','clinician'] %}<form method="post" action="{{ url_for('main.submission_amend', sid=s.id) }}" class="row card" style="padding:12px">
+<input type="hidden" name="csrf" value="{{ csrf }}"><input name="reason" placeholder="Reason for amendment (required)" required style="flex:1;min-width:220px"><button class="btn ghost">Amend record</button></form>{% endif %}
+</div>{% endif %}
 <article class="paper">
 <header><div><h1>{{ s.template.name }}</h1><div class="org">{{ org }}</div></div>
 <img src="{{ url_for('static', filename='img/logo-lockup.png') }}" alt="" style="height:42px;background:#0b0e14;border-radius:4px;padding:2px"></header>
@@ -11,5 +17,11 @@
 {% for sec in s.template.schema %}<h3>{{ sec.title }}</h3><dl>
 {% for f in sec.fields %}{% set v = s.data.get(f.name) %}<dt>{{ f.label }}</dt><dd>{% if v is sameas true %}☒ Yes{% elif v is sameas false %}☐ No{% elif v is iterable and v is not string %}{{ v|join(', ') }}{% elif f.type == 'signature' and v %}<span style="font-family:'Brush Script MT',cursive;font-size:20px">{{ v }}</span>{% else %}{{ v or '' }}{% endif %}</dd>{% endfor %}</dl>{% endfor %}
 <footer><div>Record #{{ s.id }} · form v{{ s.template_version }}<br>Created by {{ s.author.name if s.author }} on {{ s.created_at.strftime('%d %b %Y %H:%M') }} UTC</div>
-<div style="text-align:right">{% if s.status == 'final' %}<span class="stamp">FINAL - signed by {{ s.signer.name }}</span><br>{{ s.signed_at.strftime('%d %b %Y %H:%M') }} UTC{% else %}<span class="stamp draft">DRAFT - not signed</span>{% endif %}</div></footer>
-</article>{% endblock %}
+<div style="text-align:right">{% if s.status == 'superseded' %}<span class="stamp draft">SUPERSEDED - signed by {{ s.signer.name }}</span><br>{{ s.signed_at.strftime('%d %b %Y %H:%M') }} UTC{% elif s.status == 'final' %}<span class="stamp">FINAL - signed by {{ s.signer.name }}</span><br>{{ s.signed_at.strftime('%d %b %Y %H:%M') }} UTC{% else %}<span class="stamp draft">DRAFT - not signed</span>{% endif %}</div></footer>
+{% if s.amends_id %}<div style="margin-top:10px;font-size:11px">Amends record #{{ s.amends_id }}: {{ s.amend_reason }}</div>{% endif %}
+</article>
+{% if not print_mode %}<div class="card noprint" style="max-width:794px;margin:16px auto 0"><b>Attachments</b>
+{% for a in s.attachments %}<div><a href="{{ url_for('main.attachment_get', aid=a.id) }}" target="_blank">{{ a.filename }}</a> <span class="muted">{{ a.description or '' }}</span></div>{% else %}<div class="muted">None linked to this record.</div>{% endfor %}
+<form method="post" enctype="multipart/form-data" action="{{ url_for('main.attachment_upload', pid=s.patient_id) }}" class="row" style="margin-top:10px">
+<input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="submission_id" value="{{ s.id }}"><input type="hidden" name="next" value="{{ url_for('main.submission', sid=s.id) }}">
+<input type="file" name="file" accept=".pdf,.png,.jpg,.jpeg" required style="max-width:260px"><input name="description" placeholder="Note" style="max-width:200px"><button class="btn ghost">Attach</button></form></div>{% endif %}{% endblock %}

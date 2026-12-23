@@ -16,6 +16,9 @@ class User(db.Model):
     role = db.Column(db.String(20), nullable=False, default="clerk")  # admin | clinician | clerk
     password_hash = db.Column(db.String(300), nullable=False)
     active = db.Column(db.Boolean, default=True)
+    must_change_password = db.Column(db.Boolean, default=False)
+    failed_logins = db.Column(db.Integer, default=0)
+    locked_until = db.Column(db.DateTime)
 
     def set_password(self, pw):
         self.password_hash = generate_password_hash(pw)
@@ -58,17 +61,20 @@ class Submission(db.Model):
     template_id = db.Column(db.Integer, db.ForeignKey("form_template.id"), nullable=False)
     template_version = db.Column(db.Integer, default=1)
     data = db.Column(db.JSON, nullable=False, default=dict)
-    status = db.Column(db.String(20), default="draft")  # draft | final
+    status = db.Column(db.String(20), default="draft")  # draft | final | superseded
     created_by = db.Column(db.Integer, db.ForeignKey("user.id"))
     created_at = db.Column(db.DateTime, default=now)
     updated_at = db.Column(db.DateTime, default=now, onupdate=now)
     signed_by = db.Column(db.Integer, db.ForeignKey("user.id"))
     signed_at = db.Column(db.DateTime)
+    amends_id = db.Column(db.Integer, db.ForeignKey("submission.id"))
+    amend_reason = db.Column(db.String(400))
 
     patient = db.relationship("Patient", backref="submissions")
     template = db.relationship("FormTemplate")
     author = db.relationship("User", foreign_keys=[created_by])
     signer = db.relationship("User", foreign_keys=[signed_by])
+    amends = db.relationship("Submission", remote_side=[id], foreign_keys=[amends_id], backref="amendments")
 
 
 class AuditLog(db.Model):
@@ -81,3 +87,21 @@ class AuditLog(db.Model):
     ip = db.Column(db.String(60))
 
     user = db.relationship("User")
+
+
+class Attachment(db.Model):
+    """Scanned documents / photos. Stored in the database so it survives Render's ephemeral disk."""
+    id = db.Column(db.Integer, primary_key=True)
+    patient_id = db.Column(db.Integer, db.ForeignKey("patient.id"), nullable=False)
+    submission_id = db.Column(db.Integer, db.ForeignKey("submission.id"))
+    filename = db.Column(db.String(255), nullable=False)
+    content_type = db.Column(db.String(100), nullable=False)
+    size = db.Column(db.Integer, nullable=False)
+    data = db.Column(db.LargeBinary, nullable=False)
+    description = db.Column(db.String(200))
+    uploaded_by = db.Column(db.Integer, db.ForeignKey("user.id"))
+    uploaded_at = db.Column(db.DateTime, default=now)
+
+    patient = db.relationship("Patient", backref="attachments")
+    submission = db.relationship("Submission", backref="attachments")
+    uploader = db.relationship("User")

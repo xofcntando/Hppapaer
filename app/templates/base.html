@@ -12,7 +12,7 @@
   <a class="nav" href="{{ url_for('main.admin_templates') }}">Form templates</a>
   <a class="nav" href="{{ url_for('main.admin_users') }}">Users</a>
   <a class="nav" href="{{ url_for('main.admin_audit') }}">Audit log</a>{% endif %}
-  <div class="me">{{ user.name }}<br>{{ user.role }}
+  <div class="me">{{ user.name }}<br>{{ user.role }} · <a href="{{ url_for('main.account_password') }}">password</a>
     <form method="post" action="{{ url_for('main.logout') }}" style="margin-top:8px"><input type="hidden" name="csrf" value="{{ csrf }}"><button class="btn ghost" style="padding:6px 12px">Sign out</button></form></div>
 </aside><main>
 {% else %}<div>{% endif %}
