@@ -1,6 +1,13 @@
-{% extends "base.html" %}{% block content %}
-<div class="row spread"><div><h1>Patients</h1><p class="sub">Search by name, MRN or phone.</p></div><a class="btn" href="{{ url_for('main.patient_new') }}">+ New patient</a></div>
-<form class="row" style="margin-bottom:14px"><input name="q" value="{{ q }}" placeholder="Search…" style="max-width:360px"><button class="btn ghost">Search</button></form>
-<div class="card"><table><tr><th>MRN</th><th>Name</th><th>DOB</th><th>Phone</th><th></th></tr>
-{% for p in patients %}<tr><td>{{ p.mrn }}</td><td>{{ p.full_name }}</td><td>{{ p.dob.strftime('%d %b %Y') }}</td><td>{{ p.phone or '' }}</td><td><a href="{{ url_for('main.patient', pid=p.id) }}">Open</a></td></tr>
-{% else %}<tr><td colspan="5" class="muted">No patients found.</td></tr>{% endfor %}</table></div>{% endblock %}
+{% extends "base.html" %}{% block title %}Patients{% endblock %}{% block content %}
+<div class="pagehead"><div><h1>Patients</h1><p class="lede">{{ patients|length }} shown. Press <kbd>/</kbd> to search from anywhere.</p></div>
+<a class="btn" href="{{ url_for('main.patient_new') }}"><svg class="ico sm"><use href="#i-plus"/></svg>New patient</a></div>
+<form class="row" style="margin-bottom:14px" role="search"><input name="q" value="{{ q }}" placeholder="Search the whole registry (name, MRN, phone)" style="max-width:420px" aria-label="Search registry"><button class="btn ghost">Search</button>
+<input data-filter="#ptable" placeholder="Filter this list…" style="max-width:220px;margin-left:auto" aria-label="Filter list"></form>
+<section class="panel"><table id="ptable" data-table><thead><tr><th data-sort>Patient</th><th data-sort>MRN</th><th data-sort>Age</th><th>Phone</th><th data-sort>Records</th><th></th></tr></thead><tbody>
+{% for p in patients %}{% set drafts = p.submissions|selectattr('status','equalto','draft')|list|length %}<tr>
+<td><div class="person"><span class="avatar">{{ p.full_name|initials }}</span><div><a href="{{ url_for('main.patient', pid=p.id) }}" style="color:var(--text);font-weight:600">{{ p.full_name }}</a><small>{{ p.sex or 'sex not recorded' }}</small></div></div></td>
+<td class="mono">{{ p.mrn }}</td><td data-v="{{ '%03d'|format(p.dob|age) }}">{{ p.dob|age }} <small class="muted">({{ p.dob.strftime('%d %b %Y') }})</small></td>
+<td>{{ p.phone or '—' }}</td><td data-v="{{ '%04d'|format(p.submissions|length) }}">{{ p.submissions|length }}{% if drafts %} <span class="chip draft">{{ drafts }} draft{{ '' if drafts==1 else 's' }}</span>{% endif %}</td>
+<td class="act"><a class="btn ghost sm" href="{{ url_for('main.patient', pid=p.id) }}">Open chart</a></td></tr>
+{% else %}<tr><td colspan="6"><div class="empty"><b>{{ 'No one matches “' ~ q ~ '”' if q else 'No patients yet' }}</b>{{ 'Check the spelling or search by MRN.' if q else 'Register the first patient to start their chart.' }}</div></td></tr>{% endfor %}
+</tbody></table></section>{% endblock %}

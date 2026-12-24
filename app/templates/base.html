@@ -1,22 +1,55 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>{% block title %}Paperless{% endblock %} · NTANDOMODS</title>
+<!doctype html><html lang="en" data-theme="night"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>{% block title %}Records{% endblock %} · NTANDOMODS</title>
 <link rel="icon" href="{{ url_for('static', filename='img/favicon.png') }}">
+<link rel="preload" href="{{ url_for('static', filename='fonts/sg-600.ttf') }}" as="font" type="font/ttf" crossorigin>
+<script>try{var t=localStorage.getItem("theme");document.documentElement.dataset.theme=t||(matchMedia("(prefers-color-scheme: light)").matches?"day":"night")}catch(e){}</script>
 <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}"></head><body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+<symbol id="i-home" viewBox="0 0 24 24"><path d="M3 11l9-8 9 8M5 10v10h14V10M10 20v-6h4v6"/></symbol>
+<symbol id="i-users" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c0-3.6 2.9-6 6.5-6s6.5 2.4 6.5 6M16 4.8a3.5 3.5 0 010 6.4M18 14.3c2 .7 3.5 2.6 3.5 5.7"/></symbol>
+<symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+<symbol id="i-form" viewBox="0 0 24 24"><path d="M6 3h9l4 4v14H6zM14 3v5h5M9 13h7M9 17h5"/></symbol>
+<symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/><path d="M9 12l2 2 4-4"/></symbol>
+<symbol id="i-key" viewBox="0 0 24 24"><circle cx="8" cy="15" r="4"/><path d="M11 12l9-9M16 7l3 3"/></symbol>
+<symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l5 5"/></symbol>
+<symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.5 1.5M17.5 17.5L19 19M5 19l1.5-1.5M17.5 6.5L19 5"/></symbol>
+<symbol id="i-print" viewBox="0 0 24 24"><path d="M7 9V3h10v6M7 17H4v-7h16v7h-3M7 14h10v7H7z"/></symbol>
+<symbol id="i-out" viewBox="0 0 24 24"><path d="M9 4H5v16h4M16 8l4 4-4 4M20 12H9"/></symbol>
+<symbol id="i-up" viewBox="0 0 24 24"><path d="M12 16V4M7 9l5-5 5 5M4 16v4h16v-4"/></symbol>
+<symbol id="i-file" viewBox="0 0 24 24"><path d="M6 3h8l5 5v13H6zM14 3v5h5"/></symbol>
+<symbol id="i-alert" viewBox="0 0 24 24"><path d="M12 3l10 18H2zM12 10v5M12 18v.5"/></symbol>
+</defs></svg>
 {% if user %}
-<div class="shell"><aside>
-  <div class="brand"><img src="{{ url_for('static', filename='img/mark.png') }}" alt=""><div><b>NTANDOMODS</b><small>Systems, made with love</small></div></div>
-  <a class="nav" href="{{ url_for('main.dashboard') }}">Dashboard</a>
-  <a class="nav" href="{{ url_for('main.patients') }}">Patients</a>
-  <a class="nav" href="{{ url_for('main.patient_new') }}">+ New patient</a>
-  {% if user.role == 'admin' %}<div class="sep">Admin</div>
-  <a class="nav" href="{{ url_for('main.admin_templates') }}">Form templates</a>
-  <a class="nav" href="{{ url_for('main.admin_users') }}">Users</a>
-  <a class="nav" href="{{ url_for('main.admin_audit') }}">Audit log</a>{% endif %}
-  <div class="me">{{ user.name }}<br>{{ user.role }} · <a href="{{ url_for('main.account_password') }}">password</a>
-    <form method="post" action="{{ url_for('main.logout') }}" style="margin-top:8px"><input type="hidden" name="csrf" value="{{ csrf }}"><button class="btn ghost" style="padding:6px 12px">Sign out</button></form></div>
-</aside><main>
-{% else %}<div>{% endif %}
-{% with m = get_flashed_messages(with_categories=true) %}{% for c, msg in m %}<div class="flash {{ c }} noprint">{{ msg }}</div>{% endfor %}{% endwith %}
+<div class="shell">
+<nav class="rail" aria-label="Main">
+  <img class="mark" src="{{ url_for('static', filename='img/mark.png') }}" alt="NTANDOMODS">
+  {% set ep = request.endpoint or '' %}
+  <a class="nav {{ 'on' if ep=='main.dashboard' }}" href="{{ url_for('main.dashboard') }}"><svg class="ico"><use href="#i-home"/></svg>Today{% if draft_count %}<span class="badge-n" title="Drafts waiting">{{ draft_count }}</span>{% endif %}</a>
+  <a class="nav {{ 'on' if ep in ('main.patients','main.patient','main.patient_edit','main.form_new','main.submission','main.submission_edit') }}" href="{{ url_for('main.patients') }}"><svg class="ico"><use href="#i-users"/></svg>Patients</a>
+  <a class="nav {{ 'on' if ep=='main.patient_new' }}" href="{{ url_for('main.patient_new') }}"><svg class="ico"><use href="#i-plus"/></svg>New</a>
+  {% if user.role == 'admin' %}
+  <a class="nav {{ 'on' if ep=='main.admin_templates' }}" href="{{ url_for('main.admin_templates') }}"><svg class="ico"><use href="#i-form"/></svg>Forms</a>
+  <a class="nav {{ 'on' if ep=='main.admin_users' }}" href="{{ url_for('main.admin_users') }}"><svg class="ico"><use href="#i-key"/></svg>Staff</a>
+  <a class="nav {{ 'on' if ep=='main.admin_audit' }}" href="{{ url_for('main.admin_audit') }}"><svg class="ico"><use href="#i-shield"/></svg>Audit</a>
+  {% endif %}
+</nav>
+<div>
+<header class="top">
+  <button class="search-btn" data-open-palette type="button" aria-label="Search patients"><svg class="ico sm"><use href="#i-search"/></svg><span class="grow" style="text-align:left">Find a patient or jump to…</span><kbd>Ctrl K</kbd></button>
+  <span class="grow"></span>
+  <span class="muted org" style="font-size:13px">{{ org }}</span>
+  <button class="icon-btn" data-theme-toggle type="button" aria-label="Switch day or night theme"><svg class="ico"><use href="#i-sun"/></svg></button>
+  <div class="who"><button type="button" data-menu aria-label="Account menu"><span class="avatar">{{ user.name|initials }}</span>{{ user.name.split()[0] }}</button>
+    <div class="menu"><div class="who-info">{{ user.email }}<br>Role: {{ user.role }}</div>
+      <a href="{{ url_for('main.account_password') }}"><svg class="ico sm"><use href="#i-key"/></svg>Change password</a>
+      <form method="post" action="{{ url_for('main.logout') }}"><input type="hidden" name="csrf" value="{{ csrf }}"><button><svg class="ico sm"><use href="#i-out"/></svg>Sign out</button></form></div></div>
+</header>
+<main id="main">
 {% block content %}{% endblock %}
-{% if user %}</main></div>{% else %}</div>{% endif %}
+</main></div></div>
+<div class="pal" id="palette" role="dialog" aria-label="Search"><div class="box"><input placeholder="Search by name, MRN or phone…" aria-label="Search" autocomplete="off"><ul></ul>
+<div class="foot"><span><kbd>↑</kbd> <kbd>↓</kbd> move</span><span><kbd>Enter</kbd> open</span><span><kbd>Esc</kbd> close</span></div></div></div>
+{% else %}{% block bare %}{% endblock %}{% endif %}
+<script type="application/json" id="flashes">{{ flashes|tojson }}</script>
+<script src="{{ url_for('static', filename='app.js') }}" defer></script>
 </body></html>

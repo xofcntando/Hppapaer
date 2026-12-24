@@ -1,19 +1,54 @@
-{% extends "base.html" %}{% block content %}
-<div class="row spread"><div><h1>{{ p.full_name }} <a href="{{ url_for('main.patient_edit', pid=p.id) }}" style="font-size:13px;font-weight:400">edit</a></h1><p class="sub">{{ p.mrn }} · DOB {{ p.dob.strftime('%d %b %Y') }} · {{ p.sex or '—' }} · {{ p.phone or 'no phone' }}</p></div></div>
-<div class="card"><b>Start a form</b><div class="row" style="margin-top:10px">
-{% for t in templates %}<a class="btn ghost" href="{{ url_for('main.form_new', pid=p.id, slug=t.slug) }}" title="{{ t.description }}">+ {{ t.name }}</a>{% endfor %}</div></div>
-<h2>Records</h2><div class="card"><table><tr><th>Form</th><th>Status</th><th>Created</th><th>By</th><th></th></tr>
-{% for s in subs %}<tr><td>{{ s.template.name }}</td><td><span class="badge {{ s.status }}">{{ s.status }}</span></td><td>{{ s.created_at.strftime('%d %b %Y %H:%M') }}</td><td>{{ s.author.name if s.author }}</td><td><a href="{{ url_for('main.submission', sid=s.id) }}">Open</a></td></tr>
-{% else %}<tr><td colspan="5" class="muted">No records yet.</td></tr>{% endfor %}</table></div>
-<h2>Scans &amp; attachments</h2><div class="card">
-<table><tr><th>File</th><th>Note</th><th>Linked to</th><th>Uploaded</th><th></th></tr>
-{% for a in p.attachments %}<tr><td><a href="{{ url_for('main.attachment_get', aid=a.id) }}" target="_blank">{{ a.filename }}</a> <span class="muted">({{ (a.size/1024)|round|int }} KB)</span></td><td>{{ a.description or '' }}</td>
-<td>{% if a.submission %}<a href="{{ url_for('main.submission', sid=a.submission_id) }}">{{ a.submission.template.name }} #{{ a.submission_id }}</a>{% else %}—{% endif %}</td>
-<td>{{ a.uploaded_at.strftime('%d %b %Y') }}{% if a.uploader %} · {{ a.uploader.name }}{% endif %}</td>
-<td>{% if user.role == 'admin' %}<form method="post" action="{{ url_for('main.attachment_delete', aid=a.id) }}" onsubmit="return confirm('Delete this file permanently?')"><input type="hidden" name="csrf" value="{{ csrf }}"><button class="btn ghost" style="padding:4px 10px">Delete</button></form>{% endif %}</td></tr>
-{% else %}<tr><td colspan="5" class="muted">No files yet.</td></tr>{% endfor %}</table>
-<form method="post" enctype="multipart/form-data" action="{{ url_for('main.attachment_upload', pid=p.id) }}" class="row" style="margin-top:14px">
-<input type="hidden" name="csrf" value="{{ csrf }}"><input type="file" name="file" accept=".pdf,.png,.jpg,.jpeg" required style="max-width:280px">
-<input name="description" placeholder="Note (optional)" style="max-width:240px"><button class="btn ghost">Upload scan</button></form>
-<span class="muted" style="font-size:12px">PDF, PNG or JPG, up to 8 MB.</span></div>
-<h2>Details</h2><div class="card muted">Address: {{ p.address or '—' }}<br>Next of kin: {{ p.next_of_kin or '—' }}</div>{% endblock %}
+{% extends "base.html" %}{% block title %}{{ p.full_name }}{% endblock %}{% block content %}
+<section class="banner">
+  <span class="avatar lg">{{ p.full_name|initials }}</span>
+  <div class="grow"><h1>{{ p.full_name }}</h1>
+    <div class="facts"><span><b>{{ p.dob|age }}</b> yrs · {{ p.dob.strftime('%d %b %Y') }}</span><span>{{ p.sex or 'Sex not recorded' }}</span><span class="mono">{{ p.mrn }}</span><span>{{ p.phone or 'No phone' }}</span></div></div>
+  {% if allergy %}<div class="alert" role="alert"><svg class="ico"><use href="#i-alert"/></svg><div><b>Allergies</b>{{ allergy }}</div></div>{% endif %}
+  <a class="btn ghost sm" href="{{ url_for('main.patient_edit', pid=p.id) }}">Edit details</a>
+</section>
+
+<div class="tabs" role="tablist" aria-label="Chart sections">
+  <button role="tab" data-tab="timeline">Timeline</button>
+  <button role="tab" data-tab="forms">Forms<span class="n">{{ subs|length }}</span></button>
+  <button role="tab" data-tab="vitals">Vitals<span class="n">{{ vitals|length }}</span></button>
+  <button role="tab" data-tab="scans">Scans<span class="n">{{ p.attachments|length }}</span></button>
+  <button role="tab" data-tab="details">Details</button>
+</div>
+
+<div role="tabpanel" id="tab-timeline">
+<div class="row" style="margin-bottom:22px"><span class="muted">Start a form:</span>
+{% for t in templates %}<a class="btn ghost sm" href="{{ url_for('main.form_new', pid=p.id, slug=t.slug) }}" title="{{ t.description }}"><svg class="ico sm"><use href="#i-plus"/></svg>{{ t.name }}</a>{% endfor %}</div>
+{% if events %}<ol class="spine">{% for e in events %}<li class="{{ e.kind }}"><time>{{ e.at.strftime('%a %d %b %Y, %H:%M') }}</time>
+<a class="t" href="{{ e.url }}" {% if e.kind=='scan' %}target="_blank"{% endif %}>{{ e.title }}</a>
+<span class="by">{% if e.kind in ('draft','final','amend','superseded') %}<span class="chip {{ 'crit' if e.kind=='amend' else e.kind }}">{{ {'draft':'Draft','final':'Signed','amend':'Amendment','superseded':'Superseded'}[e.kind] }}</span> {% endif %}{{ e.by }}{% if e.note %} · {{ e.note }}{% endif %}</span></li>{% endfor %}</ol>
+{% else %}<div class="panel empty"><b>This chart is empty</b>Start with an Admission form above.</div>{% endif %}
+</div>
+
+<div role="tabpanel" id="tab-forms" hidden><section class="panel">
+{% if subs %}<table><thead><tr><th>Form</th><th>Status</th><th>Created</th><th>By</th><th></th></tr></thead><tbody>
+{% for s in subs %}<tr><td><b>{{ s.template.name }}</b>{% if s.amends_id %}<br><small class="muted">amends #{{ s.amends_id }}</small>{% endif %}</td>
+<td><span class="chip {{ s.status }}">{{ {'draft':'Draft','final':'Signed','superseded':'Superseded'}[s.status] }}</span></td>
+<td>{{ s.created_at.strftime('%d %b %Y %H:%M') }}</td><td>{{ s.author.name if s.author }}</td><td class="act"><a class="btn ghost sm" href="{{ url_for('main.submission', sid=s.id) }}">Open</a></td></tr>{% endfor %}</tbody></table>
+{% else %}<div class="empty"><b>No forms yet</b>Use the buttons on the Timeline tab to start one.</div>{% endif %}</section></div>
+
+<div role="tabpanel" id="tab-vitals" hidden>
+<div class="row" style="margin-bottom:16px"><a class="btn sm" href="{{ url_for('main.form_new', pid=p.id, slug='vitals') }}"><svg class="ico sm"><use href="#i-plus"/></svg>Record observations</a><span class="muted" style="font-size:13px">Green band is the normal range. Red points are outside it.</span></div>
+<div class="charts" id="charts"></div>
+<script type="application/json" id="vitals-data">{{ vitals|tojson }}</script></div>
+
+<div role="tabpanel" id="tab-scans" hidden>
+<form method="post" enctype="multipart/form-data" action="{{ url_for('main.attachment_upload', pid=p.id) }}">
+<input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="next" value="{{ url_for('main.patient', pid=p.id) }}#scans">
+<label class="drop"><svg class="ico" style="width:28px;height:28px"><use href="#i-up"/></svg><div class="dn" style="margin:6px 0"><b style="color:var(--text)">Drop a scan here</b>, or click to choose a file</div><small>PDF, PNG or JPG, up to 8 MB</small><input type="file" name="file" accept=".pdf,.png,.jpg,.jpeg" required></label>
+<div class="row" style="margin-top:12px"><input name="description" placeholder="Note, for example “Lab result 22 Dec”" style="max-width:380px"><button class="btn">Upload</button></div></form>
+{% if p.attachments %}<div class="thumbs">{% for a in p.attachments %}<div class="thumb"><div class="pv">{% if a.content_type.startswith('image/') %}<img loading="lazy" src="{{ url_for('main.attachment_get', aid=a.id) }}" alt="">{% else %}<svg class="ico" style="width:34px;height:34px"><use href="#i-file"/></svg>{% endif %}</div>
+<div class="nm"><a href="{{ url_for('main.attachment_get', aid=a.id) }}" target="_blank">{{ a.filename }}</a><span class="muted">{{ a.description or '' }} {{ (a.size/1024)|round|int }} KB · {{ a.uploaded_at.strftime('%d %b %Y') }}</span>
+{% if user.role=='admin' %}<form method="post" action="{{ url_for('main.attachment_delete', aid=a.id) }}" onsubmit="return confirm('Delete this file permanently?')" style="margin-top:6px"><input type="hidden" name="csrf" value="{{ csrf }}"><button class="btn danger sm">Delete</button></form>{% endif %}</div></div>{% endfor %}</div>
+{% else %}<div class="empty"><b>No scans yet</b>Upload lab results, referral letters or signed paper forms.</div>{% endif %}</div>
+
+<div role="tabpanel" id="tab-details" hidden><section class="panel"><div class="bd"><dl class="dl" style="margin:0">
+<dt>Full name</dt><dd>{{ p.full_name }}</dd><dt>Medical record number</dt><dd class="mono">{{ p.mrn }}</dd>
+<dt>Date of birth</dt><dd>{{ p.dob.strftime('%d %B %Y') }} ({{ p.dob|age }} years)</dd><dt>Sex</dt><dd>{{ p.sex or '—' }}</dd>
+<dt>Phone</dt><dd>{{ p.phone or '—' }}</dd><dt>Address</dt><dd>{{ p.address or '—' }}</dd><dt>Next of kin</dt><dd>{{ p.next_of_kin or '—' }}</dd>
+<dt>Registered</dt><dd>{{ p.created_at.strftime('%d %b %Y') }}</dd></dl></div></section></div>
+{% endblock %}

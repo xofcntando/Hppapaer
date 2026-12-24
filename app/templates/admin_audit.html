@@ -1,4 +1,8 @@
-{% extends "base.html" %}{% block content %}
-<h1>Audit log</h1><p class="sub">Who did what, and when. Last 300 events.</p>
-<div class="card"><table><tr><th>When (UTC)</th><th>User</th><th>Action</th><th>Target</th><th>Detail</th><th>IP</th></tr>
-{% for l in logs %}<tr><td>{{ l.at.strftime('%d %b %H:%M:%S') }}</td><td>{{ l.user.name if l.user else '—' }}</td><td>{{ l.action }}</td><td>{{ l.target }}</td><td>{{ l.detail }}</td><td>{{ l.ip }}</td></tr>{% endfor %}</table></div>{% endblock %}
+{% extends "base.html" %}{% block title %}Audit log{% endblock %}{% block content %}
+<div class="pagehead"><div><h1>Audit log</h1><p class="lede">Every sign-in, view, edit, signature and print. Latest 300 events, times in UTC.</p></div>
+<input data-filter="#atable" placeholder="Filter by person, action or record…" style="max-width:300px" aria-label="Filter"></div>
+<section class="panel"><table id="atable" data-table><thead><tr><th data-sort>When</th><th data-sort>Who</th><th data-sort>What</th><th>Record</th><th>Detail</th><th>IP</th></tr></thead><tbody>
+{% for l in logs %}<tr><td data-v="{{ l.id }}" class="muted">{{ l.at.strftime('%d %b %H:%M:%S') }}</td><td>{{ l.user.name if l.user else '—' }}</td>
+<td><span class="chip {{ 'crit' if 'delete' in l.action or 'deactivate' in l.action or 'reset' in l.action else ('final' if 'finalize' in l.action else '') }}">{{ l.action.replace('_',' ') }}</span></td>
+<td class="mono">{{ l.target }}</td><td>{{ l.detail }}</td><td class="mono muted">{{ l.ip }}</td></tr>
+{% else %}<tr><td colspan="6"><div class="empty"><b>Nothing logged yet</b></div></td></tr>{% endfor %}</tbody></table></section>{% endblock %}

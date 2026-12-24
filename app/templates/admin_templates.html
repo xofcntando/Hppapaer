@@ -1,14 +1,87 @@
-{% extends "base.html" %}{% block content %}
-<h1>Form templates</h1><p class="sub">Each template is a digital copy of one paper form.</p>
-<div class="card"><table><tr><th>Name</th><th>Slug</th><th>Version</th></tr>{% for t in templates %}<tr><td>{{ t.name }}</td><td><code>{{ t.slug }}</code></td><td>v{{ t.version }}</td></tr>{% endfor %}</table></div>
-<h2>Add or update a template</h2>
-<form method="post" class="card"><input type="hidden" name="csrf" value="{{ csrf }}">
-<div class="grid g2"><div><label>Name</label><input name="name" required></div><div><label>Slug (reusing a slug updates it)</label><input name="slug" required></div></div>
-<label>Description</label><input name="description">
-<label>Schema (JSON)</label><textarea class="mono" name="schema" rows="12" required>[
-  {"title": "Section", "fields": [
-    {"name": "example", "label": "Example field", "type": "text", "required": true}
-  ]}
-]</textarea>
-<p class="muted" style="font-size:13px">Field types: text, textarea, number, date, time, datetime-local, select, radio, checkbox, checkboxes, signature. select/radio/checkboxes need an "options" list.</p>
-<button class="btn">Save template</button></form>{% endblock %}
+{% extends "base.html" %}{% block title %}Form templates{% endblock %}{% block content %}
+<div class="pagehead"><div><h1>Forms</h1><p class="lede">Each form is a digital copy of one paper form. Edit one, or build a new one.</p></div>
+<a class="btn" href="{{ url_for('main.admin_templates', new=1) }}#builder"><svg class="ico sm"><use href="#i-plus"/></svg>Build a form</a></div>
+<section class="panel"><table><thead><tr><th>Form</th><th>Fields</th><th>Version</th><th>Status</th><th></th></tr></thead><tbody>
+{% for t in templates %}<tr><td><b>{{ t.name }}</b><br><small class="muted">{{ t.description }}</small></td><td>{{ t.schema|map(attribute='fields')|map('length')|sum }}</td><td>v{{ t.version }}</td>
+<td><span class="chip {{ 'final' if t.active else 'superseded' }}">{{ 'In use' if t.active else 'Archived' }}</span></td>
+<td class="act"><div class="row" style="justify-content:flex-end;flex-wrap:nowrap"><a class="btn ghost sm" href="{{ url_for('main.admin_templates', edit=t.slug) }}#builder">Edit</a>
+<form method="post" action="{{ url_for('main.admin_template_toggle', tid=t.id) }}"><input type="hidden" name="csrf" value="{{ csrf }}"><button class="btn ghost sm">{{ 'Archive' if t.active else 'Restore' }}</button></form></div></td></tr>{% endfor %}</tbody></table></section>
+
+{% if edit or request.args.get('new') %}
+<h2 id="builder" style="margin:34px 0 14px;font-size:20px">{{ 'Editing ' ~ edit.name ~ ' (saving creates v' ~ (edit.version + 1) ~ ')' if edit else 'New form' }}</h2>
+<form method="post" id="builderform"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="schema" id="schemaout">
+<div class="builder"><div>
+<div style="display:grid;grid-template-columns:1fr 1fr;gap:0 16px"><div><label class="f" style="margin-top:0">Form name</label><input name="name" value="{{ edit.name if edit }}" required></div>
+<div><label class="f" style="margin-top:0">Short code (used in links)</label><input name="slug" value="{{ edit.slug if edit }}" {{ 'readonly' if edit }} required pattern="[a-z0-9-]+" placeholder="e.g. triage"></div></div>
+<label class="f">What it is for</label><input name="description" value="{{ edit.description if edit }}">
+<div id="sections" style="margin-top:20px"></div>
+<div class="row"><button type="button" class="btn ghost" id="addsec"><svg class="ico sm"><use href="#i-plus"/></svg>Add section</button><button class="btn" style="margin-left:auto">Save form</button></div>
+</div>
+<aside class="panel" style="position:sticky;top:80px"><div class="hd"><h2>Live preview</h2></div><div class="bd" id="preview" style="font-size:14px"></div></aside></div></form>
+<script type="application/json" id="seed">{{ (edit.schema if edit else [{"title":"Section 1","fields":[{"name":"field_1","label":"First field","type":"text"}]}])|tojson }}</script>
+<script>
+(() => {
+  const TYPES = [["text","Short text"],["textarea","Long text"],["number","Number"],["date","Date"],["time","Time"],["datetime-local","Date and time"],["select","Dropdown"],["radio","Choose one"],["checkbox","Tick box"],["checkboxes","Choose several"],["signature","Signature"]];
+  const WITH_OPTS = ["select","radio","checkboxes"];
+  let schema = JSON.parse(document.getElementById("seed").textContent);
+  const host = document.getElementById("sections"), prev = document.getElementById("preview");
+  const slug = (s) => s.toLowerCase().replace(/[^a-z0-9]+/g, "_").replace(/^_|_$/g, "") || "field";
+  const el = (h) => { const d = document.createElement("div"); d.innerHTML = h.trim(); return d.firstChild; };
+  const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+  function draw() {
+    host.innerHTML = "";
+    schema.forEach((sec, si) => {
+      const s = el(`<div class="bsec"><div class="h"><input value="${esc(sec.title)}" aria-label="Section title"><button type="button" class="btn ghost sm" data-a="up">Up</button><button type="button" class="btn ghost sm" data-a="down">Down</button><button type="button" class="btn danger sm" data-a="del">Remove</button></div></div>`);
+      s.querySelector("input").oninput = (e) => { sec.title = e.target.value; out(); };
+      s.querySelector("[data-a=del]").onclick = () => { if (schema.length > 1 && confirm("Remove this section and its fields?")) { schema.splice(si, 1); draw(); } };
+      s.querySelector("[data-a=up]").onclick = () => { if (si) { [schema[si-1], schema[si]] = [schema[si], schema[si-1]]; draw(); } };
+      s.querySelector("[data-a=down]").onclick = () => { if (si < schema.length - 1) { [schema[si+1], schema[si]] = [schema[si], schema[si+1]]; draw(); } };
+      sec.fields.forEach((f, fi) => {
+        const r = el(`<div class="bfield"><input value="${esc(f.label)}" placeholder="Question or label" aria-label="Field label">
+          <select aria-label="Field type">${TYPES.map(([v,n]) => `<option value="${v}" ${v===f.type?"selected":""}>${n}</option>`).join("")}</select>
+          <label><input type="checkbox" ${f.required?"checked":""}> Required</label>
+          <span class="row" style="gap:4px"><button type="button" class="btn ghost sm" data-a="up" aria-label="Move up">↑</button><button type="button" class="btn ghost sm" data-a="down" aria-label="Move down">↓</button><button type="button" class="btn danger sm" data-a="del" aria-label="Remove field">×</button></span>
+          ${WITH_OPTS.includes(f.type) ? `<div class="opts"><input placeholder="Options, separated by commas" value="${esc((f.options||[]).join(", "))}" aria-label="Options"></div>` : ""}</div>`);
+        r.children[0].oninput = (e) => { f.label = e.target.value; if (!f._named) f.name = slug(f.label) + "_" + (fi + 1 + si * 100); out(); };
+        r.children[1].onchange = (e) => { f.type = e.target.value; if (!WITH_OPTS.includes(f.type)) delete f.options; else f.options = f.options || ["Option 1", "Option 2"]; draw(); };
+        r.children[2].querySelector("input").onchange = (e) => { f.required = e.target.checked; out(); };
+        const o = r.querySelector(".opts input"); if (o) o.oninput = (e) => { f.options = e.target.value.split(",").map((x) => x.trim()).filter(Boolean); out(); };
+        r.querySelector("[data-a=del]").onclick = () => { sec.fields.splice(fi, 1); draw(); };
+        r.querySelector("[data-a=up]").onclick = () => { if (fi) { [sec.fields[fi-1], sec.fields[fi]] = [sec.fields[fi], sec.fields[fi-1]]; draw(); } };
+        r.querySelector("[data-a=down]").onclick = () => { if (fi < sec.fields.length - 1) { [sec.fields[fi+1], sec.fields[fi]] = [sec.fields[fi], sec.fields[fi+1]]; draw(); } };
+        s.append(r);
+      });
+      const add = el(`<div style="padding:10px 12px"><button type="button" class="btn ghost sm">Add field</button></div>`);
+      add.firstChild.onclick = () => { const n = sec.fields.length + 1; sec.fields.push({ name: "field_" + si + "_" + n + "_" + Date.now() % 1000, label: "", type: "text" }); draw(); };
+      s.append(add); host.append(s);
+    });
+    out();
+  }
+  function out() {
+    schema.forEach((s) => s.fields.forEach((f) => { f._named = true; if (!f.required) delete f.required; }));
+    document.getElementById("schemaout").value = JSON.stringify(schema.map((s) => ({ title: s.title, fields: s.fields.map(({ _named, ...f }) => f) })));
+    prev.innerHTML = schema.map((s) => `<b>${esc(s.title)}</b>` + s.fields.map((f) => {
+      const l = `<div class="muted" style="margin:10px 0 3px;font-size:12px">${esc(f.label || "Untitled")}${f.required ? " *" : ""}</div>`;
+      if (f.type === "textarea") return l + '<div style="height:48px;border:1px solid var(--line);border-radius:6px"></div>';
+      if (["select"].includes(f.type)) return l + `<div style="border:1px solid var(--line);border-radius:6px;padding:6px 8px">${esc((f.options||[])[0] || "Choose…")} ▾</div>`;
+      if (["radio","checkboxes"].includes(f.type)) return l + (f.options||[]).map((o) => `<div>${f.type==="radio"?"◯":"☐"} ${esc(o)}</div>`).join("");
+      if (f.type === "checkbox") return `<div style="margin-top:10px">☐ ${esc(f.label)}</div>`;
+      return l + '<div style="height:30px;border:1px solid var(--line);border-radius:6px"></div>';
+    }).join("")).join('<hr style="border:0;border-top:1px solid var(--line-soft);margin:14px 0">');
+  }
+  schema.forEach((s) => s.fields.forEach((f) => (f._named = true)));
+  document.getElementById("addsec").onclick = () => { schema.push({ title: "New section", fields: [{ name: "f_" + Date.now() % 100000, label: "", type: "text" }] }); draw(); };
+  document.getElementById("builderform").addEventListener("submit", (e) => {
+    const names = new Set();
+    for (const s of schema) for (const f of s.fields) {
+      if (!f.label.trim()) { e.preventDefault(); toast("Every field needs a label.", "error"); return; }
+      if (/^(field|f)_\d/.test(f.name)) f.name = slug(f.label);
+      let base = f.name, i = 2; while (names.has(f.name)) f.name = base + "_" + i++;
+      names.add(f.name);
+    }
+    out();
+  });
+  draw();
+})();
+</script>
+{% endif %}{% endblock %}

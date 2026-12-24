@@ -1,11 +1,13 @@
 import json
+import re
 import secrets
 from datetime import date, datetime
 from functools import wraps
 
 from datetime import timedelta
+from flask import jsonify
 
-from flask import (Blueprint, Response, abort, current_app, flash, g, redirect,
+from flask import (Blueprint, Response, abort, current_app, flash, g, get_flashed_messages, redirect,
                    render_template, request, session, url_for)
 from sqlalchemy import or_
 
@@ -13,6 +15,7 @@ from .models import Attachment, AuditLog, FormTemplate, Patient, Submission, Use
 
 bp = Blueprint("main", __name__)
 
+FIELD_TYPES = {"text", "textarea", "number", "date", "time", "datetime-local", "select", "radio", "checkbox", "checkboxes", "signature"}
 ROLES = ["admin", "clinician", "clerk"]
 SIGN_ROLES = {"admin", "clinician"}
 
@@ -44,8 +47,30 @@ def load_user():
 def inject():
     if "csrf" not in session:
         session["csrf"] = secrets.token_hex(16)
-    return {"user": g.get("user"), "csrf": session["csrf"],
-            "org": current_app.config["ORG_NAME"], "today": date.today()}
+    ctx = {"user": g.get("user"), "csrf": session["csrf"],
+           "org": current_app.config["ORG_NAME"], "today": date.today(),
+           "ranges": VITAL_RANGES, "draft_count": 0, "flashes": [[c, m] for c, m in get_flashed_messages(with_categories=True)]}
+    if g.get("user"):
+        ctx["draft_count"] = Submission.query.filter_by(status="draft").count()
+    return ctx
+
+
+# (critical-low, warn-low, warn-high, critical-high) for the vitals chart
+VITAL_RANGES = {
+    "temp": [35.0, 36.0, 37.8, 39.0], "pulse": [40, 50, 100, 130], "resp": [8, 12, 20, 30],
+    "bp_sys": [80, 90, 140, 180], "bp_dia": [40, 60, 90, 110], "spo2": [90, 94, None, None],
+}
+
+
+@bp.app_template_filter("age")
+def age_filter(d):
+    t = date.today()
+    return t.year - d.year - ((t.month, t.day) < (d.month, d.day))
+
+
+@bp.app_template_filter("initials")
+def initials(name):
+    return "".join(w[0] for w in name.split()[:2]).upper() or "?"
 
 
 def login_required(roles=None):
@@ -139,15 +164,56 @@ def logout():
 @bp.route("/")
 @login_required()
 def dashboard():
-    drafts = Submission.query.filter_by(status="draft").order_by(Submission.updated_at.desc()).limit(10).all()
-    recent = Submission.query.filter_by(status="final").order_by(Submission.signed_at.desc()).limit(10).all()
+    drafts = Submission.query.filter_by(status="draft").order_by(Submission.updated_at.desc()).limit(12).all()
+    recent = Submission.query.filter(Submission.status.in_(["final", "superseded"])).order_by(Submission.signed_at.desc()).limit(8).all()
     stats = {
         "patients": Patient.query.count(),
         "drafts": Submission.query.filter_by(status="draft").count(),
-        "final": Submission.query.filter_by(status="final").count(),
-        "templates": FormTemplate.query.filter_by(active=True).count(),
+        "final": Submission.query.filter(Submission.status.in_(["final", "superseded"])).count(),
+        "attachments": Attachment.query.count(),
     }
-    return render_template("dashboard.html", drafts=drafts, recent=recent, stats=stats)
+    # forms created per day, last 14 days
+    start = date.today() - timedelta(days=13)
+    created = Submission.query.filter(Submission.created_at >= datetime.combine(start, datetime.min.time())).all()
+    per_day = {start + timedelta(days=i): 0 for i in range(14)}
+    for sub in created:
+        d = sub.created_at.date()
+        if d in per_day:
+            per_day[d] += 1
+    peak = max(per_day.values()) or 1
+    days = [{"label": d.strftime("%d"), "n": n, "h": round(n / peak * 100), "full": d.strftime("%a %d %b")} for d, n in per_day.items()]
+    mix = []
+    total = Submission.query.count() or 1
+    for t in FormTemplate.query.order_by(FormTemplate.name).all():
+        n = Submission.query.filter_by(template_id=t.id).count()
+        mix.append({"name": t.name, "n": n, "pct": round(n / total * 100)})
+    mix.sort(key=lambda m: -m["n"])
+    return render_template("dashboard.html", drafts=drafts, recent=recent, stats=stats, days=days, mix=mix,
+                           week=sum(d["n"] for d in days[-7:]), can_sign=g.user.role in SIGN_ROLES)
+
+
+@bp.route("/api/search")
+@login_required()
+def api_search():
+    q = request.args.get("q", "").strip()
+    out = []
+    if q:
+        like = f"%{q}%"
+        for p in Patient.query.filter(or_(Patient.first_name.ilike(like), Patient.last_name.ilike(like),
+                                          Patient.mrn.ilike(like), Patient.phone.ilike(like))).limit(8).all():
+            out.append({"title": p.full_name, "sub": f"{p.mrn} · DOB {p.dob.strftime('%d %b %Y')}", "kind": "Patient",
+                        "icon": initials(p.full_name), "url": url_for("main.patient", pid=p.id)})
+    actions = [("New patient", "Register a patient", url_for("main.patient_new"), "+"),
+               ("All patients", "Browse the registry", url_for("main.patients"), "P"),
+               ("Dashboard", "Sign-off queue", url_for("main.dashboard"), "D")]
+    if g.user.role == "admin":
+        actions += [("Form templates", "Build or edit forms", url_for("main.admin_templates"), "F"),
+                    ("Users", "Add staff and roles", url_for("main.admin_users"), "U"),
+                    ("Audit log", "Who did what", url_for("main.admin_audit"), "A")]
+    for t, sub, u, ic in actions:
+        if not q or q.lower() in t.lower():
+            out.append({"title": t, "sub": sub, "kind": "Go to", "icon": ic, "url": u})
+    return jsonify(out[:12])
 
 
 # ---------- patients ----------
@@ -190,7 +256,28 @@ def patient(pid):
     audit("patient_view", f"patient:{p.id}")
     subs = Submission.query.filter_by(patient_id=pid).order_by(Submission.created_at.desc()).all()
     templates = FormTemplate.query.filter_by(active=True).order_by(FormTemplate.name).all()
-    return render_template("patient.html", p=p, subs=subs, templates=templates)
+    # allergy alert from the newest admission form that lists one
+    allergy = None
+    for sub in subs:
+        if sub.template.slug == "admission" and sub.status != "draft":
+            a = (sub.data.get("allergies") or "").strip()
+            if a and a.lower() not in ("none", "no", "nil", "n/a", "nkda", "no known allergies"):
+                allergy = a
+            break
+    vitals = [dict(sub.data, t=sub.data.get("taken_at") or sub.created_at.isoformat(timespec="minutes"))
+              for sub in sorted(subs, key=lambda x: x.data.get("taken_at") or x.created_at.isoformat())
+              if sub.template.slug == "vitals" and sub.status != "draft"]
+    events = []
+    for sub in subs:
+        events.append({"at": sub.created_at, "kind": "amend" if sub.amends_id else sub.status, "title": sub.template.name,
+                       "by": sub.author.name if sub.author else "", "url": url_for("main.submission", sid=sub.id),
+                       "note": f"Amendment: {sub.amend_reason}" if sub.amends_id else ""})
+    for a in p.attachments:
+        events.append({"at": a.uploaded_at, "kind": "scan", "title": f"Scan: {a.filename}",
+                       "by": a.uploader.name if a.uploader else "", "url": url_for("main.attachment_get", aid=a.id), "note": a.description or ""})
+    events.sort(key=lambda e: e["at"], reverse=True)
+    return render_template("patient.html", p=p, subs=subs, templates=templates, allergy=allergy,
+                           vitals=vitals, events=events)
 
 
 # ---------- forms ----------
@@ -266,11 +353,20 @@ def admin_templates():
     if request.method == "POST":
         try:
             schema = json.loads(request.form["schema"])
-            assert isinstance(schema, list) and all("fields" in s for s in schema)
+            assert isinstance(schema, list) and schema
+            names = set()
+            for sec in schema:
+                assert str(sec.get("title", "")).strip() and sec["fields"]
+                for f in sec["fields"]:
+                    assert f["type"] in FIELD_TYPES and str(f["label"]).strip()
+                    assert re.fullmatch(r"[a-z0-9_]+", f["name"]) and f["name"] not in names
+                    names.add(f["name"])
+                    if f["type"] in ("select", "radio", "checkboxes"):
+                        assert f.get("options")
             slug = request.form["slug"].strip().lower().replace(" ", "-")
-            assert slug
+            assert re.fullmatch(r"[a-z0-9-]+", slug) and request.form["name"].strip()
         except Exception:
-            flash("Invalid schema JSON. Expected a list of sections with fields.", "error")
+            flash("That form is incomplete: every section needs a title, and every field a label, a type and (for choices) options.", "error")
         else:
             t = FormTemplate.query.filter_by(slug=slug).first()
             if t:
@@ -281,7 +377,19 @@ def admin_templates():
             audit("template_save", slug)
             flash("Template saved.", "ok")
         return redirect(url_for("main.admin_templates"))
-    return render_template("admin_templates.html", templates=FormTemplate.query.order_by(FormTemplate.name).all())
+    edit = FormTemplate.query.filter_by(slug=request.args["edit"]).first() if request.args.get("edit") else None
+    return render_template("admin_templates.html", templates=FormTemplate.query.order_by(FormTemplate.name).all(), edit=edit)
+
+
+@bp.route("/admin/templates/<int:tid>/toggle", methods=["POST"])
+@login_required({"admin"})
+def admin_template_toggle(tid):
+    t = db.get_or_404(FormTemplate, tid)
+    t.active = not t.active
+    db.session.commit()
+    audit("template_active" if t.active else "template_archive", t.slug)
+    flash(f"{t.name} {'restored' if t.active else 'archived. Existing records are kept.'}", "ok")
+    return redirect(url_for("main.admin_templates"))
 
 
 @bp.route("/admin/users", methods=["GET", "POST"])
