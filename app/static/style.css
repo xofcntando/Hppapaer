@@ -367,3 +367,32 @@ canvas.fx{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;d
 /* let the animation show through the cards a little */
 .panel{background:color-mix(in srgb,var(--surface) 86%,transparent);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
 @media print{canvas.fx,.bg{display:none!important}}
+
+/* ---- hospital: bed board, meds, tasks ---- */
+.occ{display:flex;align-items:center;gap:10px;font-size:15px}.occ b{font-size:26px}
+.occbar{width:140px;height:8px;border-radius:9px;background:var(--line);overflow:hidden}
+.occbar i{display:block;height:100%;background:var(--grad);transform-origin:left;animation:grow-x 1s cubic-bezier(.2,.9,.3,1) .2s backwards}
+.ward{margin-bottom:28px}.ward>h2{font-size:17px;margin-bottom:12px}
+.bedgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:14px}
+.bed{background:color-mix(in srgb,var(--surface) 88%,transparent);backdrop-filter:blur(8px);border:1px solid var(--line);border-radius:var(--r-lg);padding:14px;position:relative;animation:rise .5s cubic-bezier(.2,.8,.2,1) backwards;animation-delay:calc(var(--i) * 50ms);transition:transform .2s,box-shadow .2s,border-color .2s}
+.bed:hover{transform:translateY(-3px);box-shadow:var(--shadow);border-color:var(--amber)}
+.bed header{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}
+.bed .bl{font-weight:800;letter-spacing:.02em}
+.bed .st{width:auto;padding:3px 8px;font-size:12px}
+.bed .rs{margin:10px 0;font-size:13px;min-height:2.6em}
+.bed footer{display:flex;gap:6px;flex-wrap:wrap;align-items:center}.bed footer form{margin:0}
+.bed.free{border-style:dashed;background:transparent}
+.bed.free input{padding:6px 9px;font-size:13px}
+.bed.occ::before{content:"";position:absolute;left:0;top:14px;bottom:14px;width:4px;border-radius:0 4px 4px 0;background:var(--ok)}
+.bed.s-watch::before{background:var(--warn)}.bed.s-critical::before{background:var(--crit)}
+.bed.s-critical{border-color:color-mix(in srgb,var(--crit) 55%,var(--line));animation:rise .5s cubic-bezier(.2,.8,.2,1) backwards,crit-pulse 2s ease-in-out .6s infinite}
+@keyframes crit-pulse{0%,100%{box-shadow:0 0 0 0 #ff6b6b00}50%{box-shadow:0 0 0 6px #ff6b6b33,0 0 28px -4px #ff6b6b88}}
+.chip.due,tr.dueRow td:first-child{animation:due-blink 1.6s ease-in-out infinite}
+@keyframes due-blink{50%{opacity:.55}}
+tr.dueRow{background:color-mix(in srgb,var(--crit) 8%,transparent)}
+@media(max-width:720px){.rail a.nav{width:auto;padding:6px 4px;font-size:10px}.rail{overflow-x:auto}}
+.bed{display:flex!important;flex-direction:column;align-items:stretch}
+.bed>header{width:100%}
+.bed .st{width:auto}
+.bed .person{min-width:0}
+td.act form.row{flex-wrap:wrap!important}

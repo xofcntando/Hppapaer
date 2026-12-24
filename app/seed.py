@@ -86,6 +86,9 @@ TEMPLATES = [
 
 
 def seed_all():
+    from .models import Bed, Ward
+    if not Ward.query.first():
+        w = Ward(name="General Ward"); w.beds = [Bed(label=f"Bed {i}") for i in range(1, 9)]; db.session.add(w)
     for t in TEMPLATES:
         if not FormTemplate.query.filter_by(slug=t["slug"]).first():
             db.session.add(FormTemplate(**t))

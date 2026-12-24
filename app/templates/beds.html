@@ -1,0 +1,18 @@
+{% extends "base.html" %}{% block title %}Bed board{% endblock %}{% block content %}
+<div class="pagehead"><div><h1>Bed board</h1><p class="lede">Who is where, right now. Critical patients pulse until their status changes.</p></div>
+<div class="occ" title="Occupancy"><b class="n" data-count="{{ occ }}">{{ occ }}</b> / {{ total }} beds<span class="occbar"><i style="width:{{ (occ*100//total) if total else 0 }}%"></i></span></div></div>
+{% for w in wards %}<section class="ward"><h2>{{ w.name }} <span class="muted" style="font-weight:400">· {{ w.beds|selectattr('stay')|list|length }}/{{ w.beds|length }} occupied</span></h2>
+<div class="bedgrid">{% for b in w.beds %}{% set s = b.stay %}
+{% if s %}<article class="bed occ s-{{ s.status }}" style="--i:{{ loop.index0 }}">
+<header><span class="bl">{{ b.label }}</span><form method="post" action="{{ url_for('main.stay_action', sid=s.id, action='status') }}"><input type="hidden" name="csrf" value="{{ csrf }}"><select name="status" onchange="this.form.submit()" aria-label="Status" class="st">{% for x in ['stable','watch','critical'] %}<option {{ 'selected' if x==s.status }}>{{ x }}</option>{% endfor %}</select></form></header>
+<div class="person"><span class="avatar">{{ s.patient.full_name|initials }}</span><div><a href="{{ url_for('main.patient', pid=s.patient_id) }}" style="color:var(--text);font-weight:600">{{ s.patient.full_name }}</a><small>{{ s.patient.dob|age }}y · <span class="mono">{{ s.patient.mrn }}</span></small></div></div>
+<p class="muted rs">{{ s.reason or 'No reason recorded' }}<br><small>Since {{ s.admitted_at.strftime('%d %b %H:%M') }}</small></p>
+<footer><a class="btn ghost sm" href="{{ url_for('main.meds', pid=s.patient_id) }}">Meds</a>
+<form method="post" action="{{ url_for('main.stay_action', sid=s.id, action='transfer') }}"><input type="hidden" name="csrf" value="{{ csrf }}"><select name="bed_id" onchange="if(this.value)this.form.submit()" aria-label="Transfer to" class="st"><option value="">Move…</option>{% for w2 in wards %}{% for b2 in w2.beds if not b2.stay %}<option value="{{ b2.id }}">{{ w2.name }} · {{ b2.label }}</option>{% endfor %}{% endfor %}</select></form>
+{% if user.role in ('admin','clinician') %}<form method="post" action="{{ url_for('main.stay_action', sid=s.id, action='discharge') }}" onsubmit="var n=prompt('Discharge note (optional):');if(n===null)return false;this.note.value=n"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="note"><button class="btn ghost sm">Discharge</button></form>{% endif %}</footer></article>
+{% else %}<article class="bed free" style="--i:{{ loop.index0 }}"><header><span class="bl">{{ b.label }}</span><span class="chip final">Free</span></header>
+<form method="post" action="{{ url_for('main.bed_admit') }}"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="bed_id" value="{{ b.id }}">
+<input name="mrn" placeholder="Patient MRN" required aria-label="MRN"><input name="reason" placeholder="Reason (optional)" aria-label="Reason" style="margin-top:6px"><button class="btn sm" style="margin-top:8px">Admit here</button></form></article>{% endif %}{% endfor %}</div></section>
+{% endfor %}
+{% if user.role == 'admin' %}<form method="post" action="{{ url_for('main.ward_new') }}" class="panel" style="max-width:520px;margin-top:24px"><div class="hd"><h2>Add a ward</h2></div><div class="bd row"><input type="hidden" name="csrf" value="{{ csrf }}"><input name="name" placeholder="Ward name (e.g. Maternity)" required style="flex:2"><input type="number" name="beds" min="1" max="60" value="8" style="flex:1" aria-label="Beds"><button class="btn">Create</button></div></form>{% endif %}
+{% endblock %}

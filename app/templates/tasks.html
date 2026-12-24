@@ -1,0 +1,12 @@
+{% extends "base.html" %}{% block title %}Tasks{% endblock %}{% block content %}
+<div class="pagehead"><div><h1>Tasks</h1><p class="lede">Shared to-do list for the ward. Overdue items pulse.</p></div></div>
+<div class="dash" style="grid-template-columns:minmax(0,1.6fr) minmax(0,1fr)"><div>
+<section class="panel"><table><tbody>
+{% for t in open_ %}{% set late = t.due_at and t.due_at < now %}<tr class="{{ 'dueRow' if late }}"><td style="width:46px"><form method="post" action="{{ url_for('main.task_done', tid=t.id) }}"><input type="hidden" name="csrf" value="{{ csrf }}"><button class="icon-btn" title="Mark done" aria-label="Mark done"><svg class="ico"><use href="#i-check"/></svg></button></form></td>
+<td><b>{{ t.text }}</b> {% if t.priority=='urgent' %}<span class="chip crit">Urgent</span>{% endif %}<br><small class="muted">{% if t.patient %}<a href="{{ url_for('main.patient', pid=t.patient_id) }}">{{ t.patient.full_name }}</a> · {% endif %}{{ ('Due ' ~ t.due_at.strftime('%d %b %H:%M')) if t.due_at else 'No due time' }}</small></td>
+<td class="act">{% if late %}<span class="chip crit due">Overdue</span>{% endif %}</td></tr>
+{% else %}<tr><td><div class="empty"><b>Nothing to do</b>Add a task on the right.</div></td></tr>{% endfor %}</tbody></table></section>
+{% if done %}<h2 style="margin:22px 0 8px" class="muted">Recently done</h2><section class="panel"><table><tbody>{% for t in done %}<tr style="opacity:.6"><td><s>{{ t.text }}</s> <small class="muted">· {{ t.doer.name if t.doer }} {{ t.done_at.strftime('%d %b %H:%M') }}</small></td></tr>{% endfor %}</tbody></table></section>{% endif %}</div>
+<form method="post" class="panel" style="align-self:start"><div class="hd"><h2>New task</h2></div><div class="bd"><input type="hidden" name="csrf" value="{{ csrf }}">
+<label class="f" style="margin-top:0">What needs doing</label><input name="text" required><label class="f">Patient MRN (optional)</label><input name="mrn">
+<label class="f">Due</label><input type="datetime-local" name="due"><label class="f">Priority</label><select name="priority"><option>normal</option><option>urgent</option></select><p><button class="btn">Add task</button></p></div></form></div>{% endblock %}

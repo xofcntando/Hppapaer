@@ -1,4 +1,4 @@
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from flask_sqlalchemy import SQLAlchemy
 from werkzeug.security import generate_password_hash, check_password_hash
 
@@ -105,3 +105,82 @@ class Attachment(db.Model):
     patient = db.relationship("Patient", backref="attachments")
     submission = db.relationship("Submission", backref="attachments")
     uploader = db.relationship("User")
+
+
+class Ward(db.Model):
+    id = db.Column(db.Integer, primary_key=True)
+    name = db.Column(db.String(100), unique=True, nullable=False)
+    beds = db.relationship("Bed", backref="ward", order_by="Bed.label", cascade="all, delete-orphan")
+
+
+class Bed(db.Model):
+    id = db.Column(db.Integer, primary_key=True)
+    ward_id = db.Column(db.Integer, db.ForeignKey("ward.id"), nullable=False)
+    label = db.Column(db.String(30), nullable=False)
+    stays = db.relationship("Stay", backref="bed")
+
+    @property
+    def stay(self):
+        return next((s for s in self.stays if s.discharged_at is None), None)
+
+
+class Stay(db.Model):
+    """An admission to a bed. discharged_at NULL = currently occupying the bed."""
+    id = db.Column(db.Integer, primary_key=True)
+    patient_id = db.Column(db.Integer, db.ForeignKey("patient.id"), nullable=False)
+    bed_id = db.Column(db.Integer, db.ForeignKey("bed.id"), nullable=False)
+    reason = db.Column(db.String(300))
+    status = db.Column(db.String(20), default="stable")  # stable | watch | critical
+    admitted_at = db.Column(db.DateTime, default=now)
+    discharged_at = db.Column(db.DateTime)
+    discharge_note = db.Column(db.String(300))
+    patient = db.relationship("Patient", backref="stays")
+
+
+class MedOrder(db.Model):
+    id = db.Column(db.Integer, primary_key=True)
+    patient_id = db.Column(db.Integer, db.ForeignKey("patient.id"), nullable=False)
+    drug = db.Column(db.String(150), nullable=False)
+    dose = db.Column(db.String(60), nullable=False)
+    route = db.Column(db.String(30), default="PO")
+    interval_h = db.Column(db.Integer, default=8)  # 0 = once / as needed
+    active = db.Column(db.Boolean, default=True)
+    ordered_by = db.Column(db.Integer, db.ForeignKey("user.id"))
+    ordered_at = db.Column(db.DateTime, default=now)
+    patient = db.relationship("Patient", backref="med_orders")
+    doses = db.relationship("MedDose", backref="order", order_by="MedDose.at.desc()")
+
+    @property
+    def last_given(self):
+        return next((d for d in self.doses if d.outcome == "given"), None)
+
+    @property
+    def next_due(self):
+        if not self.interval_h:
+            return None
+        lg = self.last_given
+        return (lg.at if lg else self.ordered_at) + timedelta(hours=self.interval_h)
+
+
+class MedDose(db.Model):
+    id = db.Column(db.Integer, primary_key=True)
+    order_id = db.Column(db.Integer, db.ForeignKey("med_order.id"), nullable=False)
+    at = db.Column(db.DateTime, default=now)
+    outcome = db.Column(db.String(20), default="given")  # given | held | refused
+    note = db.Column(db.String(300))
+    by = db.Column(db.Integer, db.ForeignKey("user.id"))
+    user = db.relationship("User")
+
+
+class Task(db.Model):
+    id = db.Column(db.Integer, primary_key=True)
+    patient_id = db.Column(db.Integer, db.ForeignKey("patient.id"))
+    text = db.Column(db.String(300), nullable=False)
+    due_at = db.Column(db.DateTime)
+    priority = db.Column(db.String(10), default="normal")  # normal | urgent
+    created_by = db.Column(db.Integer, db.ForeignKey("user.id"))
+    created_at = db.Column(db.DateTime, default=now)
+    done_at = db.Column(db.DateTime)
+    done_by = db.Column(db.Integer, db.ForeignKey("user.id"))
+    patient = db.relationship("Patient", backref="tasks")
+    doer = db.relationship("User", foreign_keys=[done_by])

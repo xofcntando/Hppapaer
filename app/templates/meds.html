@@ -1,0 +1,21 @@
+{% extends "base.html" %}{% block title %}Medication · {{ p.full_name }}{% endblock %}{% block content %}
+<div class="pagehead"><div><h1>Medication chart</h1><p class="lede"><a href="{{ url_for('main.patient', pid=p.id) }}">{{ p.full_name }}</a> · <span class="mono">{{ p.mrn }}</span>{% if stay %} · {{ stay.bed.ward.name }} {{ stay.bed.label }}{% endif %}</p></div></div>
+{% if allergy %}<div class="alert" role="alert" style="margin-bottom:18px"><svg class="ico"><use href="#i-alert"/></svg><div><b>Allergies</b>{{ allergy }}</div></div>{% endif %}
+<div class="dash" style="grid-template-columns:minmax(0,1.6fr) minmax(0,1fr)">
+<section class="panel"><table style="min-width:640px"><thead><tr><th>Medicine</th><th>Schedule</th><th>Status</th><th></th></tr></thead><tbody>
+{% for o in orders %}{% set due = o.next_due %}{% set late = o.active and due and due < now %}
+<tr class="{{ 'dueRow' if late }}" style="{{ 'opacity:.55' if not o.active }}"><td><b>{{ o.drug }}</b><br><small class="muted">{{ o.dose }} · {{ o.route }}</small></td>
+<td>{{ ('every ' ~ o.interval_h ~ ' h') if o.interval_h else 'once / as needed' }}<br><small class="muted">{% if o.last_given %}Last: {{ o.last_given.at.strftime('%d %b %H:%M') }} ({{ o.last_given.user.name if o.last_given.user else '' }}){% else %}Not given yet{% endif %}</small></td>
+<td>{% if not o.active %}<span class="chip superseded">Stopped</span>{% elif late %}<span class="chip crit due">Overdue · {{ due.strftime('%H:%M') }}</span>{% elif due %}<span class="chip draft">Due {{ due.strftime('%d %b %H:%M') }}</span>{% else %}<span class="chip">PRN</span>{% endif %}</td>
+<td class="act">{% if o.active and user.role in ('admin','clinician') %}<form method="post" action="{{ url_for('main.med_give', oid=o.id) }}" class="row" style="justify-content:flex-end;flex-wrap:nowrap"><input type="hidden" name="csrf" value="{{ csrf }}">
+<button class="btn sm" name="outcome" value="given">Give</button><button class="btn ghost sm" name="outcome" value="given" onclick="this.form.insertAdjacentHTML('beforeend','<input type=hidden name=force value=1>')" title="Override the too-soon check">Give anyway</button>
+<button class="btn ghost sm" name="outcome" value="held">Hold</button><button class="btn ghost sm" name="outcome" value="refused">Refused</button></form>
+<form method="post" action="{{ url_for('main.med_stop', oid=o.id) }}" onsubmit="return confirm('Stop {{ o.drug }}?')" style="margin-top:4px"><input type="hidden" name="csrf" value="{{ csrf }}"><button class="btn danger sm">Stop</button></form>{% endif %}</td></tr>
+{% if o.doses %}<tr><td colspan="4" style="padding:4px 18px 10px"><small class="muted">{% for d in o.doses[:6] %}{{ d.at.strftime('%d %b %H:%M') }} {{ d.outcome }}{{ ' (' ~ d.note ~ ')' if d.note }}{{ ' · ' if not loop.last }}{% endfor %}</small></td></tr>{% endif %}
+{% else %}<tr><td colspan="4"><div class="empty"><b>No medication ordered</b>Orders appear here once a clinician prescribes.</div></td></tr>{% endfor %}</tbody></table></section>
+{% if user.role in ('admin','clinician') %}<form method="post" class="panel"><div class="hd"><h2>New order</h2></div><div class="bd"><input type="hidden" name="csrf" value="{{ csrf }}">
+<label class="f" style="margin-top:0">Medicine</label><input name="drug" required><label class="f">Dose</label><input name="dose" placeholder="e.g. 500 mg" required>
+<label class="f">Route</label><select name="route">{% for r in ['PO','IV','IM','SC','Inhaled','Topical','PR'] %}<option>{{ r }}</option>{% endfor %}</select>
+<label class="f">Repeat every (hours, 0 = once / PRN)</label><input type="number" name="interval_h" min="0" max="48" value="8">
+{% if allergy %}<label class="opt" style="margin-top:12px"><input type="checkbox" name="override"> Override allergy warning if it matches</label>{% endif %}
+<p><button class="btn">Prescribe</button></p></div></form>{% endif %}</div>{% endblock %}

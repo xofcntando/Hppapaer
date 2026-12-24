@@ -44,6 +44,7 @@ def create_app():
     db.init_app(app)
 
     from .views import bp
+    from . import hospital  # noqa: F401  (adds ward, medication and task routes to bp)
     app.register_blueprint(bp)
 
     with app.app_context():
