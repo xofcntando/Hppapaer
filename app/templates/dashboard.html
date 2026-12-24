@@ -1,10 +1,10 @@
 {% extends "base.html" %}{% block title %}Today{% endblock %}{% block content %}
 <div class="pagehead"><div>
-{% if stats.drafts %}<h1 class="queue-title"><em>{{ stats.drafts }}</em> draft{{ '' if stats.drafts==1 else 's' }} waiting{% if can_sign %} for a signature{% endif %}</h1>
+{% if stats.drafts %}<h1 class="queue-title"><em data-count="{{ stats.drafts }}">{{ stats.drafts }}</em> draft{{ '' if stats.drafts==1 else 's' }} waiting{% if can_sign %} for a signature{% endif %}</h1>
 <p class="lede">{% if can_sign %}Open one, check it, sign it. Signed records lock.{% else %}Clinicians sign these off. You can keep filling them in.{% endif %}</p>
 {% else %}<h1 class="queue-title">Nothing waiting.</h1><p class="lede">Every form is signed off. Start the next one from a patient's chart.</p>{% endif %}</div>
 <a class="btn" href="{{ url_for('main.patient_new') }}"><svg class="ico sm"><use href="#i-plus"/></svg>New patient</a></div>
-<div class="strip"><span><b>{{ stats.patients }}</b>patient{{ '' if stats.patients==1 else 's' }}</span><span><b>{{ stats.final }}</b>signed record{{ '' if stats.final==1 else 's' }}</span><span><b>{{ week }}</b>form{{ '' if week==1 else 's' }} started this week</span><span><b>{{ stats.attachments }}</b>scan{{ '' if stats.attachments==1 else 's' }} on file</span></div>
+<div class="strip"><span><b data-count="{{ stats.patients }}">{{ stats.patients }}</b>patient{{ '' if stats.patients==1 else 's' }}</span><span><b data-count="{{ stats.final }}">{{ stats.final }}</b>signed record{{ '' if stats.final==1 else 's' }}</span><span><b data-count="{{ week }}">{{ week }}</b>form{{ '' if week==1 else 's' }} started this week</span><span><b data-count="{{ stats.attachments }}">{{ stats.attachments }}</b>scan{{ '' if stats.attachments==1 else 's' }} on file</span></div>
 <div class="dash"><div>
 <section class="panel"><div class="hd"><h2>Sign-off queue</h2><span class="muted" style="font-size:13px">Most recently edited first</span></div>
 {% if drafts %}<table><thead><tr><th>Form</th><th>Patient</th><th>Last edited</th><th></th></tr></thead><tbody>
@@ -20,7 +20,7 @@
 {% else %}<div class="empty"><b>No signed records yet</b>Signed forms show up here.</div>{% endif %}</section></div>
 <div>
 <section class="panel"><div class="hd"><h2>Forms started, last 14 days</h2></div><div class="bd">
-<div class="bars" role="img" aria-label="Forms per day">{% for d in days %}<div class="b {{ 'zero' if not d.n }}" title="{{ d.full }}: {{ d.n }}"><i style="height:{{ d.h if d.n else 3 }}%"></i><span>{{ d.label }}</span></div>{% endfor %}</div></div></section>
+<div class="bars" role="img" aria-label="Forms per day">{% for d in days %}<div style="--i:{{ loop.index0 }}" class="b {{ 'zero' if not d.n }}" title="{{ d.full }}: {{ d.n }}"><i style="height:{{ d.h if d.n else 3 }}%"></i><span>{{ d.label }}</span></div>{% endfor %}</div></div></section>
 <section class="panel" style="margin-top:18px"><div class="hd"><h2>What staff are filling in</h2></div><div class="bd"><div class="mix">
 {% for m in mix %}<div class="m"><span>{{ m.name }}</span><b>{{ m.n }}</b><div class="track"><i style="width:{{ m.pct }}%"></i></div></div>{% endfor %}</div></div></section>
 </div></div>{% endblock %}

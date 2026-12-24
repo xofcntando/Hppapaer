@@ -157,7 +157,7 @@
         <div class="row" style="align-items:baseline"><b style="${bad(last.v) ? "color:var(--crit)" : ""}">${last.v}</b><span class="muted">${d.unit} · latest</span></div>
         <svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${d.name} trend">
           <rect class="band" x="0" y="${y(d.hi)}" width="${W}" height="${Math.max(2, y(d.lo) - y(d.hi))}"/>
-          <polyline class="ln" points="${pts.map((p, i) => x(i) + "," + y(p.v)).join(" ")}"/>
+          <polyline class="ln" pathLength="1" points="${pts.map((p, i) => x(i) + "," + y(p.v)).join(" ")}"/>
           ${pts.map((p, i) => `<circle class="pt ${bad(p.v) ? "bad" : ""}" cx="${x(i)}" cy="${y(p.v)}" r="4"><title>${p.t.replace("T", " ")}: ${p.v} ${d.unit}</title></circle>`).join("")}
           <text x="0" y="${H - 2}">${pts[0].t.slice(5, 16).replace("T", " ")}</text>
           <text x="${W}" y="${H - 2}" text-anchor="end">${last.t.slice(5, 16).replace("T", " ")}</text></svg>`;
@@ -236,5 +236,29 @@
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "s") { e.preventDefault(); $("button[value=draft]", form).click(); }
     });
     update();
+  }
+
+  /* ---- motion helpers (skipped for reduced-motion users) ---- */
+  const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  if (!calm) {
+    $$("[data-count]").forEach((el) => {
+      const end = +el.dataset.count; if (!end) return;
+      const t0 = performance.now() + 250, dur = 800;
+      el.textContent = "0";
+      const tick = (t) => {
+        const k = Math.min(Math.max((t - t0) / dur, 0), 1), e = 1 - Math.pow(1 - k, 3);
+        el.textContent = Math.round(end * e);
+        if (k < 1) requestAnimationFrame(tick);
+      };
+      requestAnimationFrame(tick);
+    });
+    const art = $("#art");
+    if (art) {
+      const a = $(".orb.a", art), b = $(".orb.b", art);
+      art.addEventListener("pointermove", (e) => {
+        const r = art.getBoundingClientRect(), x = (e.clientX - r.left) / r.width - .5, y = (e.clientY - r.top) / r.height - .5;
+        a.style.translate = `${x * 60}px ${y * 40}px`; b.style.translate = `${x * -50}px ${y * -36}px`;
+      });
+    }
   }
 })();
