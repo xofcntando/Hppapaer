@@ -20,6 +20,21 @@ def _hid():
     return db.Column(db.Integer, db.ForeignKey("hospital.id"), index=True)
 
 
+class Department(db.Model):
+    """A clinical, diagnostic or support unit inside one hospital (Cardiology, Radiology, Pharmacy...)."""
+    id = db.Column(db.Integer, primary_key=True)
+    hospital_id = _hid()
+    name = db.Column(db.String(120), nullable=False)
+    code = db.Column(db.String(12))
+    category = db.Column(db.String(20), default="Clinical")  # Clinical | Diagnostic | Support
+    head_name = db.Column(db.String(120))
+    location = db.Column(db.String(120))
+    phone = db.Column(db.String(50))
+    active = db.Column(db.Boolean, default=True)
+    wards = db.relationship("Ward", backref="department", foreign_keys="Ward.department_id")
+    staff = db.relationship("User", backref="department", foreign_keys="User.department_id")
+
+
 class User(db.Model):
     id = db.Column(db.Integer, primary_key=True)
     email = db.Column(db.String(200), unique=True, nullable=False)
@@ -30,6 +45,7 @@ class User(db.Model):
     must_change_password = db.Column(db.Boolean, default=False)
     failed_logins = db.Column(db.Integer, default=0)
     locked_until = db.Column(db.DateTime)
+    department_id = db.Column(db.Integer, db.ForeignKey("department.id"))
     hospital_id = _hid()  # NULL on an admin = platform admin (manages all spaces)
 
     def set_password(self, pw):
@@ -127,6 +143,7 @@ class Ward(db.Model):
     id = db.Column(db.Integer, primary_key=True)
     hospital_id = _hid()
     name = db.Column(db.String(100), nullable=False)  # unique per hospital, checked in code
+    department_id = db.Column(db.Integer, db.ForeignKey("department.id"))
     beds = db.relationship("Bed", backref="ward", order_by="Bed.label", cascade="all, delete-orphan")
 
 
@@ -203,3 +220,39 @@ class Task(db.Model):
     done_by = db.Column(db.Integer, db.ForeignKey("user.id"))
     patient = db.relationship("Patient", backref="tasks")
     doer = db.relationship("User", foreign_keys=[done_by])
+
+
+class Appointment(db.Model):
+    id = db.Column(db.Integer, primary_key=True)
+    hospital_id = _hid()
+    patient_id = db.Column(db.Integer, db.ForeignKey("patient.id"), nullable=False)
+    department_id = db.Column(db.Integer, db.ForeignKey("department.id"), nullable=False)
+    doctor_id = db.Column(db.Integer, db.ForeignKey("user.id"))
+    at = db.Column(db.DateTime, nullable=False)
+    reason = db.Column(db.String(300))
+    status = db.Column(db.String(20), default="scheduled")  # scheduled | arrived | completed | cancelled | no-show
+    created_by = db.Column(db.Integer, db.ForeignKey("user.id"))
+    created_at = db.Column(db.DateTime, default=now)
+    patient = db.relationship("Patient", backref="appointments")
+    department = db.relationship("Department")
+    doctor = db.relationship("User", foreign_keys=[doctor_id])
+
+
+class Referral(db.Model):
+    """Hand-over of a patient from one department to another."""
+    id = db.Column(db.Integer, primary_key=True)
+    hospital_id = _hid()
+    patient_id = db.Column(db.Integer, db.ForeignKey("patient.id"), nullable=False)
+    from_dept_id = db.Column(db.Integer, db.ForeignKey("department.id"))
+    to_dept_id = db.Column(db.Integer, db.ForeignKey("department.id"), nullable=False)
+    urgency = db.Column(db.String(12), default="routine")  # routine | urgent | emergency
+    reason = db.Column(db.String(400), nullable=False)
+    status = db.Column(db.String(20), default="pending")  # pending | accepted | completed | declined
+    response_note = db.Column(db.String(300))
+    created_by = db.Column(db.Integer, db.ForeignKey("user.id"))
+    created_at = db.Column(db.DateTime, default=now)
+    responded_at = db.Column(db.DateTime)
+    patient = db.relationship("Patient", backref="referrals")
+    from_dept = db.relationship("Department", foreign_keys=[from_dept_id])
+    to_dept = db.relationship("Department", foreign_keys=[to_dept_id])
+    author = db.relationship("User", foreign_keys=[created_by])

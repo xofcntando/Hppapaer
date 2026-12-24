@@ -1,0 +1,16 @@
+{% extends "base.html" %}{% block title %}Visits{% endblock %}{% block content %}
+<div class="pagehead"><div><h1>Visits &amp; appointments</h1><p class="lede">Outpatient bookings by department and doctor.</p></div>
+<form class="row" method="get"><select name="view" onchange="this.form.submit()" style="width:auto">{% for v,l in [('upcoming','Upcoming'),('today','Today'),('past','Past')] %}<option value="{{ v }}" {{ 'selected' if v==view }}>{{ l }}</option>{% endfor %}</select>
+<select name="department_id" onchange="this.form.submit()" style="width:auto"><option value="">All departments</option>{% for d in departments %}<option value="{{ d.id }}" {{ 'selected' if d.id==dept }}>{{ d.name }}</option>{% endfor %}</select></form></div>
+<div class="dash" style="grid-template-columns:minmax(0,1.6fr) minmax(0,1fr)">
+<section class="panel"><table><thead><tr><th>When</th><th>Patient</th><th>Department</th><th>Doctor</th><th>Status</th></tr></thead><tbody>
+{% for a in rows %}<tr><td>{{ a.at.strftime('%d %b %H:%M') }}</td><td><a href="{{ url_for('main.patient', pid=a.patient_id) }}">{{ a.patient.full_name }}</a><small class="muted" style="display:block">{{ a.reason or '' }}</small></td><td><a href="{{ url_for('main.department', did=a.department_id) }}">{{ a.department.name }}</a></td><td>{{ a.doctor.name if a.doctor else '-' }}</td>
+<td><form method="post" action="{{ url_for('main.appointment_status', aid=a.id) }}"><input type="hidden" name="csrf" value="{{ csrf }}"><select name="status" onchange="this.form.submit()" style="padding:4px 8px;width:auto" aria-label="Status">{% for s in statuses %}<option {{ 'selected' if s==a.status }}>{{ s }}</option>{% endfor %}</select></form></td></tr>
+{% else %}<tr><td colspan="5" class="muted" style="padding:20px">Nothing here.</td></tr>{% endfor %}</tbody></table></section>
+<form method="post" class="panel" id="book"><div class="hd"><h2>Book a visit</h2></div><div class="bd"><input type="hidden" name="csrf" value="{{ csrf }}">
+<label class="f" style="margin-top:0">Patient MRN</label><input name="mrn" value="{{ mrn }}" required>
+<label class="f">Department</label><select name="department_id" required>{% for d in departments %}<option value="{{ d.id }}" {{ 'selected' if d.id==dept }}>{{ d.name }}</option>{% endfor %}</select>
+<label class="f">Doctor <span class="muted" style="font-weight:400">(optional)</span></label><select name="doctor_id"><option value="">Any available</option>{% for u in doctors %}<option value="{{ u.id }}">{{ u.name }}{% if u.department %} · {{ u.department.name }}{% endif %}</option>{% endfor %}</select>
+<label class="f">Date &amp; time</label><input type="datetime-local" name="at" required>
+<label class="f">Reason</label><input name="reason" maxlength="300">
+<button class="btn" style="margin-top:12px">Book</button></div></form></div>{% endblock %}

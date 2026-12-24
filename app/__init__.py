@@ -7,8 +7,8 @@ from .seed import seed_all
 
 _H = ("hospital_id", "INTEGER")
 NEW_COLUMNS = {
-    "patient": [_H], "ward": [_H], "task": [_H], "med_order": [_H], "attachment": [_H], "audit_log": [_H],
-    "user": [_H, ("must_change_password", "BOOLEAN DEFAULT FALSE"), ("failed_logins", "INTEGER DEFAULT 0"), ("locked_until", "TIMESTAMP")],
+    "patient": [_H], "ward": [_H, ("department_id", "INTEGER")], "task": [_H], "med_order": [_H], "attachment": [_H], "audit_log": [_H],
+    "user": [_H, ("department_id", "INTEGER"), ("must_change_password", "BOOLEAN DEFAULT FALSE"), ("failed_logins", "INTEGER DEFAULT 0"), ("locked_until", "TIMESTAMP")],
     "submission": [_H, ("amends_id", "INTEGER"), ("amend_reason", "VARCHAR(400)")],
 }
 
@@ -50,10 +50,12 @@ def create_app():
 
     from .views import bp
     from . import hospital  # noqa: F401  (adds ward, medication and task routes to bp)
+    from . import departments  # noqa: F401  (departments, appointments, referrals)
     app.register_blueprint(bp)
 
     with app.app_context():
         db.create_all()
         migrate_columns()
         seed_all()
+        departments.seed_all_departments()
     return app

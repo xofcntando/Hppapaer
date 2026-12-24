@@ -1,7 +1,7 @@
 {% extends "base.html" %}{% block title %}Bed board{% endblock %}{% block content %}
 <div class="pagehead"><div><h1>Bed board</h1><p class="lede">Who is where, right now. Critical patients pulse until their status changes.</p></div>
 <div class="occ" title="Occupancy"><b class="n" data-count="{{ occ }}">{{ occ }}</b> / {{ total }} beds<span class="occbar"><i style="width:{{ (occ*100//total) if total else 0 }}%"></i></span></div></div>
-{% for w in wards %}<section class="ward"><h2>{{ w.name }} <span class="muted" style="font-weight:400">· {{ w.beds|selectattr('stay')|list|length }}/{{ w.beds|length }} occupied</span></h2>
+{% for w in wards %}<section class="ward"><h2>{{ w.name }}{% if w.department %} <a class="chip" href="{{ url_for('main.department', did=w.department_id) }}">{{ w.department.name }}</a>{% endif %} <span class="muted" style="font-weight:400">· {{ w.beds|selectattr('stay')|list|length }}/{{ w.beds|length }} occupied</span></h2>
 <div class="bedgrid">{% for b in w.beds %}{% set s = b.stay %}
 {% if s %}<article class="bed occ s-{{ s.status }}" style="--i:{{ loop.index0 }}">
 <header><span class="bl">{{ b.label }}</span><form method="post" action="{{ url_for('main.stay_action', sid=s.id, action='status') }}"><input type="hidden" name="csrf" value="{{ csrf }}"><select name="status" onchange="this.form.submit()" aria-label="Status" class="st">{% for x in ['stable','watch','critical'] %}<option {{ 'selected' if x==s.status }}>{{ x }}</option>{% endfor %}</select></form></header>

@@ -1,0 +1,11 @@
+{% extends "base.html" %}{% block title %}Departments{% endblock %}{% block content %}
+<div class="pagehead"><div><h1>Departments</h1><p class="lede">Every unit in the hospital: wards, staff, today's visits and referrals waiting on each.</p></div></div>
+{% for cat in categories %}{% set items = cards|selectattr('d.category','equalto',cat)|list %}{% if items %}
+<h2 style="font-size:16px;margin:22px 0 12px">{{ cat }} departments</h2>
+<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:14px">
+{% for c in items %}<a class="panel" href="{{ url_for('main.department', did=c.d.id) }}" style="display:block;padding:16px;color:var(--text);text-decoration:none;{{ 'opacity:.55' if not c.d.active }}">
+<div class="row spread"><b style="font-size:16px">{{ c.d.name }}</b>{% if c.d.code %}<span class="chip mono">{{ c.d.code }}</span>{% endif %}</div>
+<p class="muted" style="margin:6px 0 12px;font-size:13px">{{ c.d.head_name and ('Head: ' + c.d.head_name) or 'No head assigned' }}{% if c.d.location %} · {{ c.d.location }}{% endif %}</p>
+<div class="row" style="gap:6px">{% if c.beds %}<span class="chip">{{ c.occ }}/{{ c.beds }} beds</span>{% endif %}<span class="chip">{{ c.staff }} staff</span><span class="chip">{{ c.appts }} visits today</span>{% if c.refs %}<span class="chip draft">{{ c.refs }} referral{{ 's' if c.refs>1 }}</span>{% endif %}{% if not c.d.active %}<span class="chip superseded">Inactive</span>{% endif %}</div></a>{% endfor %}</div>{% endif %}{% endfor %}
+{% if user.role == 'admin' %}<form method="post" action="{{ url_for('main.department_new') }}" class="panel" style="max-width:640px;margin-top:28px"><div class="hd"><h2>Add a department</h2></div><div class="bd row"><input type="hidden" name="csrf" value="{{ csrf }}"><input name="name" placeholder="Name (e.g. Dermatology)" required style="flex:2"><input name="code" placeholder="Code" maxlength="12" style="flex:1"><select name="category" style="flex:1">{% for c in categories %}<option>{{ c }}</option>{% endfor %}</select><button class="btn">Add</button></div></form>{% endif %}
+{% endblock %}

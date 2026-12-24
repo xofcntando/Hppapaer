@@ -1,0 +1,32 @@
+{% extends "base.html" %}{% block title %}{{ d.name }}{% endblock %}{% block content %}
+<div class="pagehead"><div><h1>{{ d.name }} {% if d.code %}<span class="chip mono" style="vertical-align:middle">{{ d.code }}</span>{% endif %}</h1>
+<p class="lede">{{ d.category }} · {{ d.head_name and ('Head: ' + d.head_name) or 'No head assigned' }}{% if d.location %} · {{ d.location }}{% endif %}{% if d.phone %} · {{ d.phone }}{% endif %}</p></div>
+<div class="row"><a class="btn ghost sm" href="{{ url_for('main.departments') }}">All departments</a><a class="btn sm" href="{{ url_for('main.appointments', department_id=d.id) }}">Visits</a></div></div>
+<div class="dash">
+<div>
+<section class="panel" style="margin-bottom:18px"><div class="hd"><h2>Inpatients ({{ stays|length }})</h2></div>
+{% if stays %}<table><thead><tr><th>Patient</th><th>Bed</th><th>Status</th><th>Since</th></tr></thead><tbody>{% for s in stays %}<tr><td><a href="{{ url_for('main.patient', pid=s.patient_id) }}">{{ s.patient.full_name }}</a> <small class="mono muted">{{ s.patient.mrn }}</small></td><td>{{ s.bed.ward.name }} · {{ s.bed.label }}</td><td><span class="chip {{ 'crit' if s.status=='critical' else ('draft' if s.status=='watch' else 'final') }}">{{ s.status }}</span></td><td>{{ s.admitted_at.strftime('%d %b %H:%M') }}</td></tr>{% endfor %}</tbody></table>
+{% else %}<div class="bd muted">No inpatients in this department's wards.</div>{% endif %}</section>
+<section class="panel" style="margin-bottom:18px"><div class="hd"><h2>Visits (recent &amp; upcoming)</h2></div>
+{% if appts %}<table><thead><tr><th>When</th><th>Patient</th><th>Doctor</th><th>Status</th></tr></thead><tbody>{% for a in appts %}<tr><td>{{ a.at.strftime('%d %b %H:%M') }}</td><td><a href="{{ url_for('main.patient', pid=a.patient_id) }}">{{ a.patient.full_name }}</a></td><td>{{ a.doctor.name if a.doctor else '-' }}</td><td><span class="chip">{{ a.status }}</span></td></tr>{% endfor %}</tbody></table>
+{% else %}<div class="bd muted">No visits booked.</div>{% endif %}</section>
+<section class="panel"><div class="hd"><h2>Referrals</h2></div>
+{% if incoming or outgoing %}<table><thead><tr><th>Patient</th><th>Direction</th><th>Urgency</th><th>Status</th></tr></thead><tbody>
+{% for r in incoming %}<tr><td><a href="{{ url_for('main.patient', pid=r.patient_id) }}">{{ r.patient.full_name }}</a><small class="muted" style="display:block">{{ r.reason }}</small></td><td>In from {{ r.from_dept.name if r.from_dept else 'outside' }}</td><td><span class="chip {{ 'crit' if r.urgency!='routine' }}">{{ r.urgency }}</span></td><td>{{ r.status }}</td></tr>{% endfor %}
+{% for r in outgoing %}<tr><td><a href="{{ url_for('main.patient', pid=r.patient_id) }}">{{ r.patient.full_name }}</a><small class="muted" style="display:block">{{ r.reason }}</small></td><td>Out to {{ r.to_dept.name }}</td><td><span class="chip {{ 'crit' if r.urgency!='routine' }}">{{ r.urgency }}</span></td><td>{{ r.status }}</td></tr>{% endfor %}</tbody></table>
+{% else %}<div class="bd muted">No referrals yet.</div>{% endif %}</section>
+</div>
+<div>
+<section class="panel" style="margin-bottom:18px"><div class="hd"><h2>Staff ({{ staff|length }})</h2></div><div class="bd">
+{% for u in staff %}<div class="person" style="margin-bottom:10px"><span class="avatar">{{ u.name|initials }}</span><div><b>{{ u.name }}</b><small>{{ u.role }}</small></div></div>{% else %}<p class="muted">No staff assigned. Set it on the Staff page.</p>{% endfor %}</div></section>
+<section class="panel" style="margin-bottom:18px"><div class="hd"><h2>Wards</h2></div><div class="bd">
+{% for w in d.wards %}<div class="row spread" style="margin-bottom:8px"><span>{{ w.name }} <small class="muted">{{ w.beds|length }} beds</small></span>
+{% if user.role=='admin' %}<form method="post" action="{{ url_for('main.department_ward', did=d.id) }}"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="ward_id" value="{{ w.id }}"><input type="hidden" name="remove" value="1"><button class="btn ghost sm">Remove</button></form>{% endif %}</div>{% else %}<p class="muted">No wards linked.</p>{% endfor %}
+{% if user.role=='admin' and free_wards %}<form method="post" action="{{ url_for('main.department_ward', did=d.id) }}" class="row" style="margin-top:10px"><input type="hidden" name="csrf" value="{{ csrf }}"><select name="ward_id" style="flex:1">{% for w in free_wards %}<option value="{{ w.id }}">{{ w.name }}</option>{% endfor %}</select><button class="btn sm">Link ward</button></form>{% endif %}</div></section>
+{% if user.role=='admin' %}<form method="post" action="{{ url_for('main.department_edit', did=d.id) }}" class="panel"><div class="hd"><h2>Details</h2></div><div class="bd"><input type="hidden" name="csrf" value="{{ csrf }}">
+<label class="f" style="margin-top:0">Head of department</label><input name="head_name" value="{{ d.head_name or '' }}">
+<label class="f">Location</label><input name="location" value="{{ d.location or '' }}" placeholder="Block B, 2nd floor">
+<label class="f">Phone / extension</label><input name="phone" value="{{ d.phone or '' }}">
+<label class="f">Category</label><select name="category">{% for c in categories %}<option {{ 'selected' if c==d.category }}>{{ c }}</option>{% endfor %}</select>
+<label class="f"><input type="checkbox" name="active" {{ 'checked' if d.active }} style="width:auto"> Active</label><button class="btn" style="margin-top:10px">Save</button></div></form>{% endif %}
+</div></div>{% endblock %}

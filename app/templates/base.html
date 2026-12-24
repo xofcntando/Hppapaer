@@ -20,6 +20,9 @@
 <symbol id="i-bed" viewBox="0 0 24 24"><path d="M3 18V6M3 14h18v4M21 14v-2a3 3 0 00-3-3h-7v5"/><circle cx="7" cy="11" r="1.5"/></symbol>
 <symbol id="i-check" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="M8 12l3 3 5-6"/></symbol>
 <symbol id="i-sound" viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9zM16.500 8.500a5 5 0 010 7M19 6a8.500 8.500 0 010 12"/></symbol>
+<symbol id="i-dept" viewBox="0 0 24 24"><path d="M4 21V7l8-4 8 4v14M2 21h20M9 21v-5h6v5M12 8v4M10 10h4"/></symbol>
+<symbol id="i-cal" viewBox="0 0 24 24"><rect x="3.500" y="5" width="17" height="15" rx="2"/><path d="M3.500 10h17M8 3v4M16 3v4"/></symbol>
+<symbol id="i-swap" viewBox="0 0 24 24"><path d="M4 8h14l-3-3M20 16H6l3 3"/></symbol>
 <symbol id="i-alert" viewBox="0 0 24 24"><path d="M12 3l10 18H2zM12 10v5M12 18v.5"/></symbol>
 </defs></svg>
 {% if user %}
@@ -32,6 +35,9 @@
   <a class="nav {{ 'on' if ep in ('main.patients','main.patient','main.patient_edit','main.form_new','main.submission','main.submission_edit') }}" href="{{ url_for('main.patients') }}"><svg class="ico"><use href="#i-users"/></svg>Patients</a>
   <a class="nav {{ 'on' if ep=='main.patient_new' }}" href="{{ url_for('main.patient_new') }}"><svg class="ico"><use href="#i-plus"/></svg>New</a>
   <a class="nav {{ 'on' if ep in ('main.beds',) }}" href="{{ url_for('main.beds') }}"><svg class="ico"><use href="#i-bed"/></svg>Beds</a>
+  <a class="nav {{ 'on' if ep in ('main.departments','main.department') }}" href="{{ url_for('main.departments') }}"><svg class="ico"><use href="#i-dept"/></svg>Depts</a>
+  <a class="nav {{ 'on' if ep=='main.appointments' }}" href="{{ url_for('main.appointments') }}"><svg class="ico"><use href="#i-cal"/></svg>Visits</a>
+  <a class="nav {{ 'on' if ep=='main.referrals' }}" href="{{ url_for('main.referrals') }}"><svg class="ico"><use href="#i-swap"/></svg>Referrals</a>
   <a class="nav {{ 'on' if ep=='main.tasks' }}" href="{{ url_for('main.tasks') }}"><svg class="ico"><use href="#i-check"/></svg>Tasks{% if overdue_count %}<span class="badge-n" title="Overdue">{{ overdue_count }}</span>{% endif %}</a>
   {% if is_platform %}<a class="nav {{ 'on' if ep in ('main.spaces',) }}" href="{{ url_for('main.spaces') }}"><svg class="ico"><use href="#i-home"/></svg>Spaces</a>{% endif %}
   {% if user.role == 'admin' %}

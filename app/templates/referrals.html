@@ -1,0 +1,21 @@
+{% extends "base.html" %}{% block title %}Referrals{% endblock %}{% block content %}
+<div class="pagehead"><div><h1>Referrals</h1><p class="lede">Hand a patient to another department. Urgent and emergency referrals also raise an urgent task.</p></div>
+<div class="row"><a class="btn ghost sm" href="?show=open">Open</a><a class="btn ghost sm" href="?show=all">All</a></div></div>
+<div class="dash" style="grid-template-columns:minmax(0,1.6fr) minmax(0,1fr)">
+<section class="panel"><table><thead><tr><th>Patient</th><th>From → To</th><th>Urgency</th><th>Status</th><th></th></tr></thead><tbody>
+{% for r in rows %}<tr><td><a href="{{ url_for('main.patient', pid=r.patient_id) }}">{{ r.patient.full_name }}</a><small class="muted" style="display:block">{{ r.reason }}{% if r.response_note %} · <i>{{ r.response_note }}</i>{% endif %}</small></td>
+<td>{{ r.from_dept.name if r.from_dept else 'Outside' }} → <a href="{{ url_for('main.department', did=r.to_dept_id) }}">{{ r.to_dept.name }}</a></td>
+<td><span class="chip {{ 'crit' if r.urgency=='emergency' else ('draft' if r.urgency=='urgent' else '') }}">{{ r.urgency }}</span></td>
+<td><span class="chip {{ 'final' if r.status=='completed' else ('superseded' if r.status=='declined' else 'draft') }}">{{ r.status }}</span></td>
+<td class="act">{% if user.role in ('admin','clinician') and r.status in ('pending','accepted') %}<div class="row" style="justify-content:flex-end;flex-wrap:nowrap">
+{% if r.status=='pending' %}<form method="post" action="{{ url_for('main.referral_action', rid=r.id, action='accept') }}"><input type="hidden" name="csrf" value="{{ csrf }}"><button class="btn ghost sm">Accept</button></form>
+<form method="post" action="{{ url_for('main.referral_action', rid=r.id, action='decline') }}" onsubmit="var n=prompt('Reason for declining:');if(n===null)return false;this.note.value=n"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="note"><button class="btn ghost sm">Decline</button></form>{% endif %}
+{% if r.status=='accepted' %}<form method="post" action="{{ url_for('main.referral_action', rid=r.id, action='complete') }}"><input type="hidden" name="csrf" value="{{ csrf }}"><button class="btn ghost sm">Complete</button></form>{% endif %}</div>{% endif %}</td></tr>
+{% else %}<tr><td colspan="5" class="muted" style="padding:20px">No referrals.</td></tr>{% endfor %}</tbody></table></section>
+<form method="post" class="panel" id="refer"><div class="hd"><h2>New referral</h2></div><div class="bd"><input type="hidden" name="csrf" value="{{ csrf }}">
+<label class="f" style="margin-top:0">Patient MRN</label><input name="mrn" value="{{ mrn }}" required>
+<label class="f">From department</label><select name="from_dept_id"><option value="">Outside / none</option>{% for d in departments %}<option value="{{ d.id }}" {{ 'selected' if user.department_id==d.id }}>{{ d.name }}</option>{% endfor %}</select>
+<label class="f">To department</label><select name="to_dept_id" required>{% for d in departments %}<option value="{{ d.id }}">{{ d.name }}</option>{% endfor %}</select>
+<label class="f">Urgency</label><select name="urgency"><option>routine</option><option>urgent</option><option>emergency</option></select>
+<label class="f">Reason</label><textarea name="reason" rows="3" maxlength="400" required></textarea>
+<button class="btn" style="margin-top:12px">Send referral</button></div></form></div>{% endblock %}

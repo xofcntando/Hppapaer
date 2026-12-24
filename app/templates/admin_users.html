@@ -1,9 +1,10 @@
 {% extends "base.html" %}{% block title %}Staff{% endblock %}{% block content %}
 <div class="pagehead"><div><h1>Staff</h1><p class="lede">Clerk: captures and saves drafts. Clinician: can also sign and lock records. Admin: everything.</p></div></div>
 <div class="dash" style="grid-template-columns:minmax(0,1.5fr) minmax(0,1fr)">
-<section class="panel"><table><thead><tr><th>Person</th><th>Role</th><th>Status</th><th></th></tr></thead><tbody>
+<section class="panel"><table><thead><tr><th>Person</th><th>Role</th><th>Department</th><th>Status</th><th></th></tr></thead><tbody>
 {% for u in users %}<tr><td><div class="person"><span class="avatar">{{ u.name|initials }}</span><div><b>{{ u.name }}</b><small>{{ u.email }}</small></div></div></td>
 <td>{% if u.id != user.id %}<form method="post" action="{{ url_for('main.admin_user_role', uid=u.id) }}"><input type="hidden" name="csrf" value="{{ csrf }}"><select name="role" onchange="this.form.submit()" style="padding:4px 8px;width:auto" aria-label="Role for {{ u.name }}">{% for r in roles %}<option {{ 'selected' if r==u.role }}>{{ r }}</option>{% endfor %}</select></form>{% else %}{{ u.role }} <small class="muted">(you)</small>{% endif %}</td>
+<td><form method="post" action="{{ url_for('main.admin_user_department', uid=u.id) }}"><input type="hidden" name="csrf" value="{{ csrf }}"><select name="department_id" onchange="this.form.submit()" style="padding:4px 8px;width:auto" aria-label="Department for {{ u.name }}"><option value="">Unassigned</option>{% for d in departments %}<option value="{{ d.id }}" {{ 'selected' if d.id==u.department_id }}>{{ d.name }}</option>{% endfor %}</select></form></td>
 <td><span class="chip {{ 'final' if u.active else 'superseded' }}">{{ 'Active' if u.active else 'Deactivated' }}</span>{% if u.must_change_password %} <span class="chip draft">Temp password</span>{% endif %}</td>
 <td class="act"><div class="row" style="justify-content:flex-end;flex-wrap:nowrap">
 <form method="post" action="{{ url_for('main.admin_user_reset', uid=u.id) }}" onsubmit="return confirm('Generate a new temporary password for {{ u.email }}?')"><input type="hidden" name="csrf" value="{{ csrf }}"><button class="btn ghost sm">Reset password</button></form>
@@ -12,6 +13,7 @@
 <label class="f" style="margin-top:0">Full name</label><input name="name" required>
 <label class="f">Email</label><input type="email" name="email" required>
 <label class="f">Role</label><select name="role">{% for r in roles %}<option {{ 'selected' if r=='clerk' }}>{{ r }}</option>{% endfor %}</select>
+<label class="f">Department</label><select name="department_id"><option value="">Unassigned</option>{% for d in departments %}<option value="{{ d.id }}">{{ d.name }}</option>{% endfor %}</select>
 <label class="f">Temporary password <span class="muted" style="font-weight:400">(leave empty to generate one)</span></label><input type="text" name="password" minlength="10" autocomplete="off">
 <p class="muted" style="font-size:13px">They must set their own password at first sign-in.</p>
 <button class="btn">Create account</button></div></form></div>{% endblock %}

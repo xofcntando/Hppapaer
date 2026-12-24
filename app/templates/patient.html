@@ -5,6 +5,8 @@
     <div class="facts"><span><b>{{ p.dob|age }}</b> yrs · {{ p.dob.strftime('%d %b %Y') }}</span><span>{{ p.sex or 'Sex not recorded' }}</span><span class="mono">{{ p.mrn }}</span><span>{{ p.phone or 'No phone' }}</span></div></div>
   {% if allergy %}<div class="alert" role="alert"><svg class="ico"><use href="#i-alert"/></svg><div><b>Allergies</b>{{ allergy }}</div></div>{% endif %}
   <a class="btn ghost sm" href="{{ url_for('main.meds', pid=p.id) }}">Medication</a>
+  <a class="btn ghost sm" href="{{ url_for('main.appointments', mrn=p.mrn) }}#book">Book visit</a>
+  <a class="btn ghost sm" href="{{ url_for('main.referrals', mrn=p.mrn) }}#refer">Refer</a>
   <a class="btn ghost sm" href="{{ url_for('main.patient_edit', pid=p.id) }}">Edit details</a>
 </section>
 

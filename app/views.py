@@ -11,9 +11,18 @@ from flask import (Blueprint, Response, abort, current_app, flash, g, get_flashe
                    render_template, request, session, url_for)
 from sqlalchemy import or_
 
-from .models import Attachment, AuditLog, FormTemplate, Hospital, Patient, Submission, User, db, now
+from .models import Attachment, AuditLog, Department, FormTemplate, Hospital, Patient, Submission, User, db, now
 
 bp = Blueprint("main", __name__)
+
+
+def _dept_id(raw):
+    """Return a department id only if it belongs to the current hospital space."""
+    try:
+        d = db.session.get(Department, int(raw))
+    except (TypeError, ValueError):
+        return None
+    return d.id if d and d.hospital_id == g.space_id else None
 
 FIELD_TYPES = {"text", "textarea", "number", "date", "time", "datetime-local", "select", "radio", "checkbox", "checkboxes", "signature"}
 ROLES = ["admin", "clinician", "clerk"]
@@ -434,14 +443,14 @@ def admin_users():
         elif request.form["role"] not in ROLES or len(pw) < 10:
             flash("Pick a valid role and a password of at least 10 characters.", "error")
         else:
-            u = User(hospital_id=g.space_id, email=email, name=name, role=request.form["role"], must_change_password=True)
+            u = User(hospital_id=g.space_id, department_id=_dept_id(request.form.get("department_id")), email=email, name=name, role=request.form["role"], must_change_password=True)
             u.set_password(pw)
             db.session.add(u)
             db.session.commit()
             audit("user_create", f"user:{u.id}", u.role)
             flash(f"User created. Sign-in: {email} / temporary password: {pw}  (shown once; they must change it at first sign-in)", "ok")
         return redirect(url_for("main.admin_users"))
-    return render_template("admin_users.html", users=User.query.filter_by(hospital_id=g.space_id).order_by(User.name).all(), roles=ROLES)
+    return render_template("admin_users.html", departments=Department.query.filter_by(active=True).order_by(Department.name).all(), users=User.query.filter_by(hospital_id=g.space_id).order_by(User.name).all(), roles=ROLES)
 
 
 @bp.route("/admin/users/<int:uid>/role", methods=["POST"])

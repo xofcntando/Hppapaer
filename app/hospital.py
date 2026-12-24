@@ -7,12 +7,12 @@ from flask import has_request_context, session
 from sqlalchemy import event
 from sqlalchemy.orm import Session, with_loader_criteria
 
-from .models import (Attachment, AuditLog, Bed, Hospital, MedDose, MedOrder, Patient, Stay, Submission, Task, User, Ward,
+from .models import (Appointment, Department, Referral, Attachment, AuditLog, Bed, Hospital, MedDose, MedOrder, Patient, Stay, Submission, Task, User, Ward,
                      db, now)
 from .views import SIGN_ROLES, audit, bp, login_required
 
 # ---------- spaces: every hospital only ever sees its own rows ----------
-SCOPED = (Patient, Ward, Task, Submission, Attachment, MedOrder, AuditLog)
+SCOPED = (Patient, Ward, Task, Submission, Attachment, MedOrder, AuditLog, Department, Appointment, Referral)
 
 
 @event.listens_for(Session, "do_orm_execute")
@@ -269,6 +269,8 @@ def space_new():
         u = User(email=email, name=admin_name, role="admin", hospital_id=hsp.id, must_change_password=True)
         u.set_password(pw)
         db.session.add_all([w, u]); db.session.commit()
+        from .departments import seed_departments
+        seed_departments(hsp.id)
         audit("space_create", f"hospital:{hsp.id}", name)
         flash(f"“{name}” created. Its administrator signs in with {email} / temporary password {pw} "
               "(shown once, they must change it at first sign-in).")
