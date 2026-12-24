@@ -15,6 +15,18 @@
     localStorage.setItem("theme", next);
   });
 
+  /* ---- animations toggle (overrides the device setting, remembered per browser) ---- */
+  const sysReduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const motionOn = () => (root.dataset.motion ? root.dataset.motion === "on" : !sysReduced);
+  const paintMotion = () => { const l = $("#motion-label"); if (l) l.textContent = "Animations: " + (motionOn() ? "on" : "off") + (!root.dataset.motion && sysReduced ? " (device setting)" : ""); };
+  paintMotion();
+  document.addEventListener("click", (e) => {
+    if (!e.target.closest("[data-motion-toggle]")) return;
+    const next = motionOn() ? "off" : "on";
+    root.dataset.motion = next; localStorage.setItem("motion", next); paintMotion();
+    if (next === "on") location.reload();
+  });
+
   /* ---- user menu ---- */
   document.addEventListener("click", (e) => {
     const t = e.target.closest("[data-menu]");
@@ -239,7 +251,8 @@
   }
 
   /* ---- motion helpers (skipped for reduced-motion users) ---- */
-  const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const pref = localStorage.getItem("motion");
+  const calm = pref === "off" || (pref !== "on" && matchMedia("(prefers-reduced-motion: reduce)").matches);
   if (!calm) {
     $$("[data-count]").forEach((el) => {
       const end = +el.dataset.count; if (!end) return;

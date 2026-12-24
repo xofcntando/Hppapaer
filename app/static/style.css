@@ -240,7 +240,8 @@ legend{font-size:18px;font-weight:800;letter-spacing:-.01em;padding:0;margin-bot
  .rail{position:fixed;inset:auto 0 0 0;top:auto;height:auto;flex-direction:row;justify-content:space-around;padding:6px;border-right:0;border-top:1px solid var(--line)}
  .rail .mark,.rail .push{display:none}.rail a.nav.on::before{display:none}
  .top .org{display:none}main{padding:20px 16px 100px}.top{padding:0 16px}.search-btn kbd{display:none}.queue-title{font-size:26px}.dl{grid-template-columns:1fr}}
-@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+@media(prefers-reduced-motion:reduce){html:not([data-motion=on]) *{animation:none!important;transition:none!important}}
+html[data-motion=off] *{animation:none!important;transition:none!important}
 @media print{body{background:#fff}.rail,.top,.noprint,.toasts{display:none!important}.shell{display:block}main{padding:0;max-width:none}.paper{box-shadow:none;padding:0;max-width:none}}
 [data-theme=day] .queue-title em{background:linear-gradient(135deg,#f0a020,#c25400);-webkit-background-clip:text;background-clip:text}
 
@@ -257,14 +258,14 @@ legend{font-size:18px;font-weight:800;letter-spacing:-.01em;padding:0;margin-bot
 /* ambient background behind every signed-in page */
 .bg{position:fixed;inset:0;z-index:-1;overflow:hidden;pointer-events:none}
 .bg i{position:absolute;border-radius:50%;filter:blur(90px);will-change:transform}
-.bg i:nth-child(1){width:60vmax;height:60vmax;left:-22vmax;top:-34vmax;background:#f5a623;opacity:.15;animation:drift1 32s ease-in-out infinite alternate}
-.bg i:nth-child(2){width:52vmax;height:52vmax;right:-24vmax;bottom:-36vmax;background:#3b6cff;opacity:.10;animation:drift2 40s ease-in-out infinite alternate}
-.bg i:nth-child(3){width:30vmax;height:30vmax;right:12vmax;top:-12vmax;background:#ee7d2e;opacity:.07;animation:drift3 26s ease-in-out infinite alternate}
-.bg::after{content:"";position:absolute;inset:0;background-image:radial-gradient(var(--line) 1px,transparent 1.2px);background-size:26px 26px;opacity:.5;-webkit-mask-image:radial-gradient(ellipse 80% 60% at 50% 0%,#000,transparent 75%);mask-image:radial-gradient(ellipse 80% 60% at 50% 0%,#000,transparent 75%)}
-[data-theme=day] .bg i:nth-child(1){opacity:.20}[data-theme=day] .bg i:nth-child(2){opacity:.13}[data-theme=day] .bg i:nth-child(3){opacity:.10}
-@keyframes drift1{to{transform:translate(14vmax,10vmax) scale(1.12)}}
-@keyframes drift2{to{transform:translate(-12vmax,-8vmax) scale(1.18)}}
-@keyframes drift3{to{transform:translate(-10vmax,14vmax) scale(.85)}}
+.bg i:nth-child(1){width:60vmax;height:60vmax;left:-22vmax;top:-34vmax;background:#f5a623;opacity:.30;animation:drift1 16s ease-in-out infinite alternate}
+.bg i:nth-child(2){width:52vmax;height:52vmax;right:-24vmax;bottom:-36vmax;background:#3b6cff;opacity:.20;animation:drift2 19s ease-in-out infinite alternate}
+.bg i:nth-child(3){width:30vmax;height:30vmax;right:12vmax;top:-12vmax;background:#ee7d2e;opacity:.16;animation:drift3 13s ease-in-out infinite alternate}
+.bg::after{content:"";position:absolute;inset:0;background-image:radial-gradient(var(--line) 1px,transparent 1.2px);background-size:26px 26px;opacity:.7;-webkit-mask-image:radial-gradient(ellipse 90% 70% at 50% 0%,#000,transparent 75%);mask-image:radial-gradient(ellipse 80% 60% at 50% 0%,#000,transparent 75%)}
+[data-theme=day] .bg i:nth-child(1){opacity:.34}[data-theme=day] .bg i:nth-child(2){opacity:.22}[data-theme=day] .bg i:nth-child(3){opacity:.20}
+@keyframes drift1{to{transform:translate(26vmax,18vmax) scale(1.15)}}
+@keyframes drift2{to{transform:translate(-24vmax,-16vmax) scale(1.2)}}
+@keyframes drift3{to{transform:translate(-22vmax,24vmax) scale(.8)}}
 
 /* press, hover and focus feedback */
 .btn,.icon-btn,.search-btn,.chip,.rail a.nav,.opt,.menu a,.menu button,.tabs button{transition:transform .12s ease,filter .15s,background-color .15s,border-color .15s,color .15s,box-shadow .2s}
@@ -356,4 +357,5 @@ a.t:hover{text-decoration:none}
 .login .art p{animation:rise .7s cubic-bezier(.2,.8,.2,1) .25s backwards}
 .login .btn:hover{box-shadow:0 8px 28px -6px #f5a623aa}
 @media(max-width:720px){.bg i{filter:blur(60px)}}
-@media(prefers-reduced-motion:reduce){.ecg .beat{stroke-dasharray:none;filter:none}}
+@media(prefers-reduced-motion:reduce){html:not([data-motion=on]) .ecg .beat{stroke-dasharray:none;filter:none}}
+html[data-motion=off] .ecg .beat{stroke-dasharray:none;filter:none}

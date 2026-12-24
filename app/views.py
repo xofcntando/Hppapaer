@@ -28,6 +28,10 @@ def audit(action, target="", detail=""):
     db.session.commit()
 
 
+import os as _os
+ASSET_V = str(int(max(_os.path.getmtime(_os.path.join(_os.path.dirname(__file__), "static", f)) for f in ("style.css", "app.js"))))
+
+
 @bp.before_app_request
 def load_user():
     g.user = db.session.get(User, session["uid"]) if "uid" in session else None
@@ -47,7 +51,7 @@ def load_user():
 def inject():
     if "csrf" not in session:
         session["csrf"] = secrets.token_hex(16)
-    ctx = {"user": g.get("user"), "csrf": session["csrf"],
+    ctx = {"asset_v": ASSET_V, "user": g.get("user"), "csrf": session["csrf"],
            "org": current_app.config["ORG_NAME"], "today": date.today(),
            "ranges": VITAL_RANGES, "draft_count": 0, "flashes": [[c, m] for c, m in get_flashed_messages(with_categories=True)]}
     if g.get("user"):

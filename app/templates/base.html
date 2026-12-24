@@ -2,8 +2,8 @@
 <title>{% block title %}Records{% endblock %} · NTANDOMODS</title>
 <link rel="icon" href="{{ url_for('static', filename='img/favicon.png') }}">
 <link rel="preload" href="{{ url_for('static', filename='fonts/sg-600.ttf') }}" as="font" type="font/ttf" crossorigin>
-<script>try{var t=localStorage.getItem("theme");document.documentElement.dataset.theme=t||(matchMedia("(prefers-color-scheme: light)").matches?"day":"night")}catch(e){}</script>
-<link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}"></head><body>
+<script>try{var t=localStorage.getItem("theme");document.documentElement.dataset.theme=t||(matchMedia("(prefers-color-scheme: light)").matches?"day":"night");var m=localStorage.getItem("motion");if(m)document.documentElement.dataset.motion=m}catch(e){}</script>
+<link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}?v={{ asset_v }}"></head><body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
 <symbol id="i-home" viewBox="0 0 24 24"><path d="M3 11l9-8 9 8M5 10v10h14V10M10 20v-6h4v6"/></symbol>
 <symbol id="i-users" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c0-3.6 2.9-6 6.5-6s6.5 2.4 6.5 6M16 4.8a3.5 3.5 0 010 6.4M18 14.3c2 .7 3.5 2.6 3.5 5.7"/></symbol>
@@ -42,6 +42,7 @@
   <button class="icon-btn" data-theme-toggle type="button" aria-label="Switch day or night theme"><svg class="ico"><use href="#i-sun"/></svg></button>
   <div class="who"><button type="button" data-menu aria-label="Account menu"><span class="avatar">{{ user.name|initials }}</span>{{ user.name.split()[0] }}</button>
     <div class="menu"><div class="who-info">{{ user.email }}<br>Role: {{ user.role }}</div>
+      <button type="button" data-motion-toggle><svg class="ico sm"><use href="#i-sun"/></svg><span id="motion-label">Animations</span></button>
       <a href="{{ url_for('main.account_password') }}"><svg class="ico sm"><use href="#i-key"/></svg>Change password</a>
       <form method="post" action="{{ url_for('main.logout') }}"><input type="hidden" name="csrf" value="{{ csrf }}"><button><svg class="ico sm"><use href="#i-out"/></svg>Sign out</button></form></div></div>
 </header>
@@ -52,5 +53,5 @@
 <div class="foot"><span><kbd>↑</kbd> <kbd>↓</kbd> move</span><span><kbd>Enter</kbd> open</span><span><kbd>Esc</kbd> close</span></div></div></div>
 {% else %}{% block bare %}{% endblock %}{% endif %}
 <script type="application/json" id="flashes">{{ flashes|tojson }}</script>
-<script src="{{ url_for('static', filename='app.js') }}" defer></script>
+<script src="{{ url_for('static', filename='app.js') }}?v={{ asset_v }}" defer></script>
 </body></html>
