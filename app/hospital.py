@@ -3,8 +3,44 @@ from datetime import datetime, timedelta
 
 from flask import flash, g, redirect, render_template, request, url_for, abort
 
-from .models import Bed, MedDose, MedOrder, Patient, Stay, Submission, Task, Ward, db, now
+from flask import has_request_context, session
+from sqlalchemy import event
+from sqlalchemy.orm import Session, with_loader_criteria
+
+from .models import (Attachment, AuditLog, Bed, Hospital, MedDose, MedOrder, Patient, Stay, Submission, Task, User, Ward,
+                     db, now)
 from .views import SIGN_ROLES, audit, bp, login_required
+
+# ---------- spaces: every hospital only ever sees its own rows ----------
+SCOPED = (Patient, Ward, Task, Submission, Attachment, MedOrder, AuditLog)
+
+
+@event.listens_for(Session, "do_orm_execute")
+def _scope_to_space(state):
+    if not state.is_select or state.execution_options.get("skip_scope") or not has_request_context():
+        return
+    sid = g.get("space_id")
+    if not sid:
+        return
+    for cls in SCOPED:
+        state.statement = state.statement.options(
+            with_loader_criteria(cls, lambda c: c.hospital_id == sid, include_aliases=True))
+
+
+@event.listens_for(Session, "before_flush")
+def _stamp_space(session_, ctx, instances):
+    if not has_request_context() or not g.get("space_id"):
+        return
+    for obj in session_.new:
+        if isinstance(obj, SCOPED) and obj.hospital_id is None:
+            obj.hospital_id = g.space_id
+
+
+def _own_bed(bed):
+    if bed.ward.hospital_id != g.space_id:
+        abort(404)
+    return bed
+
 
 STATUSES = ["stable", "watch", "critical"]
 
@@ -44,7 +80,7 @@ def beds():
 @bp.route("/beds/admit", methods=["POST"])
 @login_required()
 def bed_admit():
-    bed = db.get_or_404(Bed, int(request.form["bed_id"]))
+    bed = _own_bed(db.get_or_404(Bed, int(request.form["bed_id"])))
     p = Patient.query.filter_by(mrn=request.form.get("mrn", "").strip()).first()
     if not p:
         flash("No patient with that MRN.", "error")
@@ -64,7 +100,7 @@ def bed_admit():
 @login_required()
 def stay_action(sid, action):
     s = db.get_or_404(Stay, sid)
-    if s.discharged_at:
+    if s.patient is None or s.discharged_at:
         abort(400)
     if action == "discharge":
         if g.user.role not in SIGN_ROLES:
@@ -74,7 +110,7 @@ def stay_action(sid, action):
         audit("bed_discharge", f"patient:{s.patient_id}", s.discharge_note)
         flash(f"{s.patient.full_name} discharged.")
     elif action == "transfer":
-        nb = db.get_or_404(Bed, int(request.form["bed_id"]))
+        nb = _own_bed(db.get_or_404(Bed, int(request.form["bed_id"])))
         if nb.stay:
             flash("Target bed is occupied.", "error")
         else:
@@ -108,7 +144,7 @@ def ward_new():
 @bp.route("/wards/<int:wid>/bed", methods=["POST"])
 @login_required({"admin"})
 def ward_add_bed(wid):
-    w = db.get_or_404(Ward, wid)
+    w = db.get_or_404(Ward, wid)  # scoped to this space
     db.session.add(Bed(ward_id=w.id, label=request.form.get("label", "").strip() or f"Bed {len(w.beds) + 1}"))
     db.session.commit()
     return _back()
@@ -198,3 +234,57 @@ def task_done(tid):
         t.done_at = now(); t.done_by = g.user.id
         db.session.commit()
     return _back("main.tasks")
+
+
+# ---------- spaces management (platform admin) ----------
+@bp.route("/spaces")
+@login_required({"platform"})
+def spaces():
+    rows = []
+    for hsp in Hospital.query.order_by(Hospital.name).all():
+        q = lambda m: db.session.execute(db.select(db.func.count()).select_from(m).where(m.hospital_id == hsp.id)
+                                         .execution_options(skip_scope=True)).scalar()
+        rows.append({"h": hsp, "patients": q(Patient), "staff": q(User), "beds": db.session.execute(
+            db.select(db.func.count()).select_from(Bed).join(Ward).where(Ward.hospital_id == hsp.id)
+            .execution_options(skip_scope=True)).scalar()})
+    return render_template("spaces.html", rows=rows)
+
+
+@bp.route("/spaces/new", methods=["POST"])
+@login_required({"platform"})
+def space_new():
+    import secrets as _s
+    f = request.form
+    name, email, admin_name = f.get("name", "").strip(), f.get("email", "").strip().lower(), f.get("admin_name", "").strip()
+    if not name or not email or "@" not in email or not admin_name:
+        flash("Enter the hospital name and its administrator's name and email.", "error")
+    elif Hospital.query.filter_by(name=name).first():
+        flash("A space with that name already exists.", "error")
+    elif User.query.filter_by(email=email).first():
+        flash("That email is already used by another account.", "error")
+    else:
+        hsp = Hospital(name=name); db.session.add(hsp); db.session.flush()
+        w = Ward(name="General Ward", hospital_id=hsp.id); w.beds = [Bed(label=f"Bed {i}") for i in range(1, 9)]
+        pw = _s.token_urlsafe(9)
+        u = User(email=email, name=admin_name, role="admin", hospital_id=hsp.id, must_change_password=True)
+        u.set_password(pw)
+        db.session.add_all([w, u]); db.session.commit()
+        audit("space_create", f"hospital:{hsp.id}", name)
+        flash(f"“{name}” created. Its administrator signs in with {email} / temporary password {pw} "
+              "(shown once, they must change it at first sign-in).")
+    return redirect(url_for("main.spaces"))
+
+
+@bp.route("/spaces/<int:hid>/enter", methods=["POST"])
+@login_required({"platform"})
+def space_enter(hid):
+    hsp = db.get_or_404(Hospital, hid)
+    session["space"] = hsp.id
+    return redirect(url_for("main.dashboard"))
+
+
+@bp.route("/spaces/exit", methods=["POST"])
+@login_required({"platform"})
+def space_exit():
+    session.pop("space", None)
+    return redirect(url_for("main.spaces"))

@@ -86,9 +86,19 @@ TEMPLATES = [
 
 
 def seed_all():
-    from .models import Bed, Ward
-    if not Ward.query.first():
-        w = Ward(name="General Ward"); w.beds = [Bed(label=f"Bed {i}") for i in range(1, 9)]; db.session.add(w)
+    from sqlalchemy import text
+    from .models import Bed, Hospital, Ward
+    if not Hospital.query.first():
+        # first boot with spaces: everything that already exists becomes the first hospital's data
+        h = Hospital(name=os.environ.get("ORG_NAME", "Main Hospital"))
+        db.session.add(h); db.session.commit()
+        for tbl in ("patient", "ward", "task", "med_order", "attachment", "submission", "audit_log"):
+            db.session.execute(text(f'UPDATE "{tbl}" SET hospital_id=:h WHERE hospital_id IS NULL'), {"h": h.id})
+        db.session.execute(text('UPDATE "user" SET hospital_id=:h WHERE hospital_id IS NULL AND lower(email)<>:e'),
+                           {"h": h.id, "e": os.environ.get("ADMIN_EMAIL", "admin@example.com").lower()})
+        if not Ward.query.first():
+            w = Ward(name="General Ward", hospital_id=h.id); w.beds = [Bed(label=f"Bed {i}") for i in range(1, 9)]; db.session.add(w)
+        db.session.commit()
     for t in TEMPLATES:
         if not FormTemplate.query.filter_by(slug=t["slug"]).first():
             db.session.add(FormTemplate(**t))

@@ -1,0 +1,14 @@
+{% extends "base.html" %}{% block title %}Spaces{% endblock %}{% block content %}
+<div class="pagehead"><div><h1>Hospital spaces</h1><p class="lede">Each hospital has its own private space: its own patients, beds, staff and audit trail. Staff only ever see their own hospital.</p></div></div>
+<div class="dash" style="grid-template-columns:minmax(0,1.5fr) minmax(0,1fr)">
+<section class="panel"><table><thead><tr><th>Hospital</th><th>Patients</th><th>Beds</th><th>Staff</th><th></th></tr></thead><tbody>
+{% for r in rows %}<tr><td><div class="person"><span class="avatar">{{ r.h.name|initials }}</span><div><b>{{ r.h.name }}</b><small>Created {{ r.h.created_at.strftime('%d %b %Y') }}</small></div></div></td>
+<td>{{ r.patients }}</td><td>{{ r.beds }}</td><td>{{ r.staff }}</td>
+<td class="act"><form method="post" action="{{ url_for('main.space_enter', hid=r.h.id) }}"><input type="hidden" name="csrf" value="{{ csrf }}"><button class="btn sm">Open space</button></form></td></tr>
+{% else %}<tr><td colspan="5"><div class="empty"><b>No spaces yet</b>Create the first hospital on the right.</div></td></tr>{% endfor %}</tbody></table></section>
+<form method="post" action="{{ url_for('main.space_new') }}" class="panel" style="align-self:start"><div class="hd"><h2>Create a hospital space</h2></div><div class="bd"><input type="hidden" name="csrf" value="{{ csrf }}">
+<label class="f" style="margin-top:0">Hospital name</label><input name="name" required>
+<label class="f">Hospital administrator's name</label><input name="admin_name" required>
+<label class="f">Administrator's email</label><input type="email" name="email" required>
+<p class="muted" style="font-size:13px">A temporary password is generated and shown once. This administrator can add their own staff and sees only this hospital.</p>
+<button class="btn">Create space</button></div></form></div>{% endblock %}

@@ -11,7 +11,7 @@ from flask import (Blueprint, Response, abort, current_app, flash, g, get_flashe
                    render_template, request, session, url_for)
 from sqlalchemy import or_
 
-from .models import Attachment, AuditLog, FormTemplate, Patient, Submission, User, db, now
+from .models import Attachment, AuditLog, FormTemplate, Hospital, Patient, Submission, User, db, now
 
 bp = Blueprint("main", __name__)
 
@@ -21,8 +21,16 @@ SIGN_ROLES = {"admin", "clinician"}
 
 
 # ---------- helpers ----------
+SPACE_FREE = {"main.spaces", "main.space_new", "main.space_enter", "main.logout", "main.login",
+              "main.account_password", "main.healthz", "static", None}
+
+
+def is_platform(u):
+    return bool(u and u.role == "admin" and u.hospital_id is None)
+
+
 def audit(action, target="", detail=""):
-    db.session.add(AuditLog(user_id=getattr(g.get("user"), "id", None), action=action,
+    db.session.add(AuditLog(hospital_id=g.get("space_id"), user_id=getattr(g.get("user"), "id", None), action=action,
                             target=target, detail=detail[:400],
                             ip=request.headers.get("X-Forwarded-For", request.remote_addr)))
     db.session.commit()
@@ -38,6 +46,15 @@ def load_user():
     if g.user and not g.user.active:
         session.clear()
         g.user = None
+    g.space_id, g.space = None, None
+    if g.user:
+        sid = g.user.hospital_id if g.user.hospital_id else session.get("space")
+        g.space = db.session.get(Hospital, sid) if sid else None
+        g.space_id = g.space.id if g.space else None
+        if not g.space and is_platform(g.user) and request.endpoint not in SPACE_FREE:
+            return redirect(url_for("main.spaces"))
+        if not g.space and not is_platform(g.user):
+            session.clear(); g.user = None
     if (g.user and g.user.must_change_password
             and request.endpoint not in ("main.account_password", "main.logout", "static")):
         return redirect(url_for("main.account_password"))
@@ -52,7 +69,7 @@ def inject():
     if "csrf" not in session:
         session["csrf"] = secrets.token_hex(16)
     ctx = {"asset_v": ASSET_V, "user": g.get("user"), "csrf": session["csrf"],
-           "org": current_app.config["ORG_NAME"], "site": current_app.config["SITE_NAME"], "today": date.today(),
+           "org": (g.space.name if g.get("space") else current_app.config["ORG_NAME"]), "is_platform": is_platform(g.get("user")), "space": g.get("space"), "site": current_app.config["SITE_NAME"], "today": date.today(),
            "ranges": VITAL_RANGES, "draft_count": 0, "flashes": [[c, m] for c, m in get_flashed_messages(with_categories=True)]}
     if g.get("user"):
         ctx["draft_count"] = Submission.query.filter_by(status="draft").count()
@@ -83,7 +100,10 @@ def login_required(roles=None):
         def wrapper(*a, **kw):
             if not g.user:
                 return redirect(url_for("main.login", next=request.path))
-            if roles and g.user.role not in roles:
+            if roles and "platform" in roles:
+                if not is_platform(g.user):
+                    abort(403)
+            elif roles and g.user.role not in roles:
                 abort(403)
             return f(*a, **kw)
         return wrapper
@@ -118,8 +138,9 @@ def finalize_sub(sub):
 
 def next_mrn():
     year = date.today().year
-    n = Patient.query.count() + 1
-    while Patient.query.filter_by(mrn=f"MRN-{year}-{n:05d}").first():
+    from sqlalchemy import func, select
+    n = db.session.execute(select(func.count()).select_from(Patient).execution_options(skip_scope=True)).scalar() + 1
+    while db.session.execute(select(Patient.id).where(Patient.mrn == f"MRN-{year}-{n:05d}").execution_options(skip_scope=True)).first():
         n += 1
     return f"MRN-{year}-{n:05d}"
 
@@ -352,7 +373,7 @@ def submission_edit(sid):
 
 # ---------- admin ----------
 @bp.route("/admin/templates", methods=["GET", "POST"])
-@login_required({"admin"})
+@login_required({"platform"})
 def admin_templates():
     if request.method == "POST":
         try:
@@ -386,7 +407,7 @@ def admin_templates():
 
 
 @bp.route("/admin/templates/<int:tid>/toggle", methods=["POST"])
-@login_required({"admin"})
+@login_required({"platform"})
 def admin_template_toggle(tid):
     t = db.get_or_404(FormTemplate, tid)
     t.active = not t.active
@@ -413,20 +434,22 @@ def admin_users():
         elif request.form["role"] not in ROLES or len(pw) < 10:
             flash("Pick a valid role and a password of at least 10 characters.", "error")
         else:
-            u = User(email=email, name=name, role=request.form["role"], must_change_password=True)
+            u = User(hospital_id=g.space_id, email=email, name=name, role=request.form["role"], must_change_password=True)
             u.set_password(pw)
             db.session.add(u)
             db.session.commit()
             audit("user_create", f"user:{u.id}", u.role)
             flash(f"User created. Sign-in: {email} / temporary password: {pw}  (shown once; they must change it at first sign-in)", "ok")
         return redirect(url_for("main.admin_users"))
-    return render_template("admin_users.html", users=User.query.order_by(User.name).all(), roles=ROLES)
+    return render_template("admin_users.html", users=User.query.filter_by(hospital_id=g.space_id).order_by(User.name).all(), roles=ROLES)
 
 
 @bp.route("/admin/users/<int:uid>/role", methods=["POST"])
 @login_required({"admin"})
 def admin_user_role(uid):
     u = db.get_or_404(User, uid)
+    if u.hospital_id != g.space_id:
+        abort(404)
     role = request.form.get("role")
     if role not in ROLES:
         abort(400)
@@ -572,6 +595,8 @@ def account_password():
 @login_required({"admin"})
 def admin_user_reset(uid):
     u = db.get_or_404(User, uid)
+    if u.hospital_id != g.space_id:
+        abort(404)
     temp = secrets.token_urlsafe(9)
     u.set_password(temp)
     u.must_change_password, u.failed_logins, u.locked_until = True, 0, None
@@ -585,6 +610,8 @@ def admin_user_reset(uid):
 @login_required({"admin"})
 def admin_user_toggle(uid):
     u = db.get_or_404(User, uid)
+    if u.hospital_id != g.space_id:
+        abort(404)
     if u.id == g.user.id:
         flash("You cannot deactivate yourself.", "error")
     else:

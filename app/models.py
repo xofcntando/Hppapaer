@@ -9,6 +9,17 @@ def now():
     return datetime.now(timezone.utc).replace(tzinfo=None)
 
 
+class Hospital(db.Model):
+    """A space: one hospital's isolated workspace (patients, wards, staff, audit trail)."""
+    id = db.Column(db.Integer, primary_key=True)
+    name = db.Column(db.String(200), unique=True, nullable=False)
+    created_at = db.Column(db.DateTime, default=now)
+
+
+def _hid():
+    return db.Column(db.Integer, db.ForeignKey("hospital.id"), index=True)
+
+
 class User(db.Model):
     id = db.Column(db.Integer, primary_key=True)
     email = db.Column(db.String(200), unique=True, nullable=False)
@@ -19,6 +30,7 @@ class User(db.Model):
     must_change_password = db.Column(db.Boolean, default=False)
     failed_logins = db.Column(db.Integer, default=0)
     locked_until = db.Column(db.DateTime)
+    hospital_id = _hid()  # NULL on an admin = platform admin (manages all spaces)
 
     def set_password(self, pw):
         self.password_hash = generate_password_hash(pw)
@@ -29,6 +41,7 @@ class User(db.Model):
 
 class Patient(db.Model):
     id = db.Column(db.Integer, primary_key=True)
+    hospital_id = _hid()
     mrn = db.Column(db.String(30), unique=True, nullable=False)
     first_name = db.Column(db.String(100), nullable=False)
     last_name = db.Column(db.String(100), nullable=False)
@@ -57,6 +70,7 @@ class FormTemplate(db.Model):
 
 class Submission(db.Model):
     id = db.Column(db.Integer, primary_key=True)
+    hospital_id = _hid()
     patient_id = db.Column(db.Integer, db.ForeignKey("patient.id"), nullable=False)
     template_id = db.Column(db.Integer, db.ForeignKey("form_template.id"), nullable=False)
     template_version = db.Column(db.Integer, default=1)
@@ -79,6 +93,7 @@ class Submission(db.Model):
 
 class AuditLog(db.Model):
     id = db.Column(db.Integer, primary_key=True)
+    hospital_id = _hid()
     at = db.Column(db.DateTime, default=now)
     user_id = db.Column(db.Integer, db.ForeignKey("user.id"))
     action = db.Column(db.String(60))
@@ -92,6 +107,7 @@ class AuditLog(db.Model):
 class Attachment(db.Model):
     """Scanned documents / photos. Stored in the database so it survives Render's ephemeral disk."""
     id = db.Column(db.Integer, primary_key=True)
+    hospital_id = _hid()
     patient_id = db.Column(db.Integer, db.ForeignKey("patient.id"), nullable=False)
     submission_id = db.Column(db.Integer, db.ForeignKey("submission.id"))
     filename = db.Column(db.String(255), nullable=False)
@@ -109,7 +125,8 @@ class Attachment(db.Model):
 
 class Ward(db.Model):
     id = db.Column(db.Integer, primary_key=True)
-    name = db.Column(db.String(100), unique=True, nullable=False)
+    hospital_id = _hid()
+    name = db.Column(db.String(100), nullable=False)  # unique per hospital, checked in code
     beds = db.relationship("Bed", backref="ward", order_by="Bed.label", cascade="all, delete-orphan")
 
 
@@ -139,6 +156,7 @@ class Stay(db.Model):
 
 class MedOrder(db.Model):
     id = db.Column(db.Integer, primary_key=True)
+    hospital_id = _hid()
     patient_id = db.Column(db.Integer, db.ForeignKey("patient.id"), nullable=False)
     drug = db.Column(db.String(150), nullable=False)
     dose = db.Column(db.String(60), nullable=False)
@@ -174,6 +192,7 @@ class MedDose(db.Model):
 
 class Task(db.Model):
     id = db.Column(db.Integer, primary_key=True)
+    hospital_id = _hid()
     patient_id = db.Column(db.Integer, db.ForeignKey("patient.id"))
     text = db.Column(db.String(300), nullable=False)
     due_at = db.Column(db.DateTime)

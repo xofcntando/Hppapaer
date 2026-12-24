@@ -5,9 +5,11 @@ from .models import db
 from .seed import seed_all
 
 
+_H = ("hospital_id", "INTEGER")
 NEW_COLUMNS = {
-    "user": [("must_change_password", "BOOLEAN DEFAULT FALSE"), ("failed_logins", "INTEGER DEFAULT 0"), ("locked_until", "TIMESTAMP")],
-    "submission": [("amends_id", "INTEGER"), ("amend_reason", "VARCHAR(400)")],
+    "patient": [_H], "ward": [_H], "task": [_H], "med_order": [_H], "attachment": [_H], "audit_log": [_H],
+    "user": [_H, ("must_change_password", "BOOLEAN DEFAULT FALSE"), ("failed_logins", "INTEGER DEFAULT 0"), ("locked_until", "TIMESTAMP")],
+    "submission": [_H, ("amends_id", "INTEGER"), ("amend_reason", "VARCHAR(400)")],
 }
 
 
@@ -19,6 +21,8 @@ def migrate_columns():
         for name, ddl in cols:
             if name not in have:
                 db.session.execute(text(f'ALTER TABLE "{table}" ADD COLUMN {name} {ddl}'))
+    if db.engine.dialect.name == "postgresql":  # ward names are now unique per hospital, not globally
+        db.session.execute(text('ALTER TABLE ward DROP CONSTRAINT IF EXISTS ward_name_key'))
     db.session.commit()
 
 

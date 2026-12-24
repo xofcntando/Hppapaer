@@ -33,8 +33,9 @@
   <a class="nav {{ 'on' if ep=='main.patient_new' }}" href="{{ url_for('main.patient_new') }}"><svg class="ico"><use href="#i-plus"/></svg>New</a>
   <a class="nav {{ 'on' if ep in ('main.beds',) }}" href="{{ url_for('main.beds') }}"><svg class="ico"><use href="#i-bed"/></svg>Beds</a>
   <a class="nav {{ 'on' if ep=='main.tasks' }}" href="{{ url_for('main.tasks') }}"><svg class="ico"><use href="#i-check"/></svg>Tasks{% if overdue_count %}<span class="badge-n" title="Overdue">{{ overdue_count }}</span>{% endif %}</a>
+  {% if is_platform %}<a class="nav {{ 'on' if ep in ('main.spaces',) }}" href="{{ url_for('main.spaces') }}"><svg class="ico"><use href="#i-home"/></svg>Spaces</a>{% endif %}
   {% if user.role == 'admin' %}
-  <a class="nav {{ 'on' if ep=='main.admin_templates' }}" href="{{ url_for('main.admin_templates') }}"><svg class="ico"><use href="#i-form"/></svg>Forms</a>
+  {% if is_platform %}<a class="nav {{ 'on' if ep=='main.admin_templates' }}" href="{{ url_for('main.admin_templates') }}"><svg class="ico"><use href="#i-form"/></svg>Forms</a>{% endif %}
   <a class="nav {{ 'on' if ep=='main.admin_users' }}" href="{{ url_for('main.admin_users') }}"><svg class="ico"><use href="#i-key"/></svg>Staff</a>
   <a class="nav {{ 'on' if ep=='main.admin_audit' }}" href="{{ url_for('main.admin_audit') }}"><svg class="ico"><use href="#i-shield"/></svg>Audit</a>
   {% endif %}
@@ -44,6 +45,7 @@
   <button class="search-btn" data-open-palette type="button" aria-label="Search patients"><svg class="ico sm"><use href="#i-search"/></svg><span class="grow" style="text-align:left">Find a patient or jump to…</span><kbd>Ctrl K</kbd></button>
   <span class="grow"></span>
   <span class="muted org" style="font-size:13px">{{ org }}</span>
+  {% if is_platform and space %}<form method="post" action="{{ url_for('main.space_exit') }}" style="margin:0"><input type="hidden" name="csrf" value="{{ csrf }}"><button class="btn ghost sm" title="Back to all spaces">Switch space</button></form>{% endif %}
   <button class="icon-btn" data-theme-toggle type="button" aria-label="Switch day or night theme"><svg class="ico"><use href="#i-sun"/></svg></button>
   <div class="who"><button type="button" data-menu aria-label="Account menu"><span class="avatar">{{ user.name|initials }}</span>{{ user.name.split()[0] }}</button>
     <div class="menu"><div class="who-info">{{ user.email }}<br>Role: {{ user.role }}</div>

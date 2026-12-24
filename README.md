@@ -20,5 +20,8 @@ Patients (create/edit/search) · digital forms with draft > sign > lock · amend
 ## Hospital workflow
 Bed board (wards, admit by MRN, move, discharge, stable/watch/critical status; admins add wards) · medication chart (clinicians prescribe, give/hold/refused log, overdue flags, too-soon-dose guard, allergy warning with override) · shared task list with overdue badge. All actions are audit-logged.
 
+## Hospital spaces (multi-hospital)
+The bootstrap admin (`ADMIN_EMAIL`) is the **platform admin**: Spaces > Create a hospital space (name + its administrator). Each hospital's staff and administrator only ever see that hospital's patients, beds, medication, tasks, scans, staff and audit log (enforced in the database layer, not just the menus). Hospital administrators add their own staff. Only the platform admin manages form templates and creates spaces. Existing data is moved into a first space named after `ORG_NAME` on upgrade.
+
 ## Before real patient data
 Use a paid Render Postgres plan (free one expires at 30 days), enable backups, and get a compliance review (HIPAA/POPIA/GDPR as applicable). This is a base layer, not a certified medical record system.
