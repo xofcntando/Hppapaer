@@ -1,0 +1,7 @@
+{% extends "site/base_site.html" %}{% block title %}Request a demo{% endblock %}{% block content %}
+<section class="s-sec" style="border:0"><div class="s-wrap s-two"><div><h1 style="font-size:clamp(32px,5vw,48px);letter-spacing:-.02em;margin:0 0 12px">Request a demo</h1><p class="sub">Tell us about your hospital or clinic. We will reply by email and show you around.</p>
+<ul class="s-list"><li>See your departments and wards set up</li><li>Walk through a patient from triage to discharge</li><li>Talk through security and compliance</li></ul></div>
+<form method="post" class="s-form"><input type="hidden" name="csrf" value="{{ csrf }}"><input name="website" tabindex="-1" autocomplete="off" aria-hidden="true" style="position:absolute;left:-9999px">
+<label class="f" style="margin-top:0">Your name</label><input name="name" required maxlength="150"><label class="f">Email</label><input type="email" name="email" required maxlength="200">
+<label class="f">Hospital or clinic</label><input name="organisation" maxlength="200"><label class="f">Size</label><select name="size"><option value="">Select…</option><option>Clinic</option><option>Under 100 beds</option><option>100-500 beds</option><option>500+ beds</option></select>
+<label class="f">Anything we should know?</label><textarea name="message" rows="4" maxlength="1500"></textarea><button class="btn" style="margin-top:14px;width:100%;justify-content:center;padding:12px">Send request</button></form></div></section>{% endblock %}

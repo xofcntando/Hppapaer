@@ -1,0 +1,11 @@
+{% extends "site/base_site.html" %}{% block title %}Security & privacy{% endblock %}{% block content %}
+<section class="s-sec" style="border:0"><div class="s-wrap"><h1 style="font-size:clamp(32px,5vw,50px);letter-spacing:-.02em;margin:0 0 10px">Security &amp; privacy</h1><p class="sub">What the system does to protect patient records, and what it honestly does not do.</p>
+<div class="s-grid">
+<div class="s-card"><h3>Private space per hospital</h3><p>Patients, beds, medication, departments, tasks, scans, staff and the audit log are filtered by hospital in the database layer, so one hospital cannot see another's data even by guessing a link.</p></div>
+<div class="s-card"><h3>Role-based access</h3><p>Administrators, clinicians and clerks have different permissions. Only clinicians and admins sign records, prescribe, order tests and discharge.</p></div>
+<div class="s-card"><h3>Locked, amendable records</h3><p>Signed records cannot be edited. A correction creates a linked amendment with a reason, and the original is preserved.</p></div>
+<div class="s-card"><h3>Full audit trail</h3><p>Sign-ins, record changes, orders, exports and stock changes are logged with user, time and address.</p></div>
+<div class="s-card"><h3>Account protection</h3><p>Passwords are stored hashed. Accounts lock after repeated failed sign-ins, and temporary passwords must be changed at first sign-in.</p></div>
+<div class="s-card"><h3>Request protection</h3><p>Every form carries an anti-forgery token, sessions are HTTP-only and secure in production, and uploads are type- and size-limited.</p></div></div></div></section>
+<section class="s-sec"><div class="s-wrap s-two"><div><h2>What it is not</h2><p class="sub">{{ site }} is a strong base layer, not a certified medical record system.</p></div>
+<ul class="s-list"><li>It is not certified for HIPAA, GDPR or POPIA. Get a compliance review before holding real patient data.</li><li>Use a paid PostgreSQL plan with backups for production.</li><li>The early-warning score is a decision aid; clinicians should validate its thresholds.</li><li>Your data lives in the database you deploy it with, under your control.</li></ul></div></section>{% endblock %}

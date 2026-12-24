@@ -1,0 +1,4 @@
+{% extends "site/base_site.html" %}{% block title %}FAQ{% endblock %}{% block content %}
+<section class="s-sec" style="border:0"><div class="s-wrap" style="max-width:800px"><h1 style="font-size:clamp(32px,5vw,48px);letter-spacing:-.02em;margin:0 0 24px">Frequently asked questions</h1><div class="s-faq">{% for q,a in faq %}<details><summary>{{ q }}</summary><p>{{ a }}</p></details>{% endfor %}</div>
+<p style="margin-top:28px">Still unsure? <a href="{{ url_for('main.contact') }}">Ask us</a>.</p></div></section>
+<script type="application/ld+json">{{ ld|tojson }}</script>{% endblock %}

@@ -458,3 +458,15 @@ class Vaccination(db.Model):
     batch = db.Column(db.String(40))
     by = db.Column(db.Integer, db.ForeignKey("user.id"))
     patient = db.relationship("Patient", backref="vaccinations")
+
+
+class DemoRequest(db.Model):
+    """Public 'request a demo' form submissions. Not tied to a hospital space."""
+    id = db.Column(db.Integer, primary_key=True)
+    at = db.Column(db.DateTime, default=now)
+    name = db.Column(db.String(150), nullable=False)
+    email = db.Column(db.String(200), nullable=False)
+    organisation = db.Column(db.String(200))
+    size = db.Column(db.String(30))
+    message = db.Column(db.String(1500))
+    handled = db.Column(db.Boolean, default=False)

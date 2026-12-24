@@ -32,6 +32,9 @@ Each hospital space gets 20 standard departments (Emergency, OPD, Medicine, Surg
 ## Theatre, incidents, visitors, equipment, vaccines
 **Operating theatre** bookings refuse clashes for the same theatre or surgeon. **Incident reports** (falls, medication errors, near misses...): staff see their own, admins review and close with a resolution. **Visitor log** with sign-in/out. **Equipment register** with status and service-due flags. **Vaccinations** per patient with batch and next-due date. A **More** page in the menu lists these and other tools.
 
+## Public website
+Signed-out visitors see a marketing site at `/`: Features, Solutions (8 pages by department), Security & privacy, FAQ (with FAQ structured data), About, Get started and a Request-a-demo form (honeypot + rate limit). Requests land in Spaces > Demo requests for the platform admin. Includes `robots.txt` and `sitemap.xml`. Signed-in users still land on the app dashboard.
+
 ## Hospital spaces (multi-hospital)
 The bootstrap admin (`ADMIN_EMAIL`) is the **platform admin**: Spaces > Create a hospital space (name + its administrator). Each hospital's staff and administrator only ever see that hospital's patients, beds, medication, tasks, scans, staff and audit log (enforced in the database layer, not just the menus). Hospital administrators add their own staff. Only the platform admin manages form templates and creates spaces. Existing data is moved into a first space named after `ORG_NAME` on upgrade.
 

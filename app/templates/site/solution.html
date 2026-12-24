@@ -1,0 +1,6 @@
+{% extends "site/base_site.html" %}{% from "site/_ico.html" import ico %}{% block title %}{{ s.title }}{% endblock %}{% block desc %}{{ s.lead }}{% endblock %}{% block content %}
+<section class="s-sec" style="border:0"><div class="s-wrap s-two"><div>{{ ico(s.icon) }}<h1 style="font-size:clamp(30px,5vw,46px);letter-spacing:-.02em;margin:0 0 12px">{{ s.title }}</h1><p class="sub">{{ s.lead }}</p>
+<div class="row"><a class="btn" href="{{ url_for('main.contact') }}">Request a demo</a><a class="btn ghost" href="{{ url_for('main.solutions') }}">All solutions</a></div>
+<p class="muted" style="margin-top:22px">Modules involved: {% for m in s.modules %}<span class="chip">{{ m }}</span> {% endfor %}</p></div>
+<ul class="s-list">{% for p in s.points %}<li>{{ p }}</li>{% endfor %}</ul></div></section>
+<section class="s-sec"><div class="s-wrap"><h2>More solutions</h2><div class="s-grid">{% for k,o in solutions.items() if k != slug %}<a class="s-card" href="{{ url_for('main.solution', slug=k) }}"><h3>{{ o.title }}</h3><p>{{ o.lead }}</p></a>{% endfor %}</div></div></section>{% endblock %}

@@ -16,6 +16,11 @@ from .models import Attachment, AuditLog, Department, FormTemplate, Hospital, Pa
 bp = Blueprint("main", __name__)
 
 
+def site_ctx():
+    from .sitepages import SOLUTIONS
+    return {"solutions": SOLUTIONS}
+
+
 def _dept_id(raw):
     """Return a department id only if it belongs to the current hospital space."""
     try:
@@ -30,7 +35,7 @@ SIGN_ROLES = {"admin", "clinician"}
 
 
 # ---------- helpers ----------
-SPACE_FREE = {"main.spaces", "main.space_new", "main.space_enter", "main.logout", "main.login",
+SPACE_FREE = {"main.demo_requests", "main.spaces", "main.space_new", "main.space_enter", "main.logout", "main.login",
               "main.account_password", "main.healthz", "static", None}
 
 
@@ -196,8 +201,9 @@ def logout():
 
 
 @bp.route("/")
-@login_required()
 def dashboard():
+    if not g.user:
+        return render_template("site/home.html", **site_ctx())
     drafts = Submission.query.filter_by(status="draft").order_by(Submission.updated_at.desc()).limit(12).all()
     recent = Submission.query.filter(Submission.status.in_(["final", "superseded"])).order_by(Submission.signed_at.desc()).limit(8).all()
     stats = {

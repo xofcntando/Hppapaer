@@ -1,0 +1,18 @@
+<!doctype html><html lang="en" data-theme="night"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>{% block title %}Paperless hospital records{% endblock %} · {{ site }}</title>
+<meta name="description" content="{% block desc %}{{ site }} replaces hospital paper forms with signed digital records, bed boards, departments, lab, pharmacy, theatre and billing in one secure system.{% endblock %}">
+<meta property="og:title" content="{{ site }} - paperless hospital records"><meta property="og:type" content="website">
+<link rel="icon" type="image/svg+xml" href="{{ url_for('static', filename='img/favicon.svg') }}">
+<script>try{var t=localStorage.getItem("theme");document.documentElement.dataset.theme=t||(matchMedia("(prefers-color-scheme: light)").matches?"day":"night")}catch(e){}</script>
+<link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}?v={{ asset_v }}"></head><body>
+{% set ep = request.endpoint %}
+<header class="s-nav"><div class="s-wrap"><a class="s-brand" href="{{ url_for('main.dashboard') }}"><img src="{{ url_for('static', filename='img/site-mark.svg') }}" alt="">{{ site }}</a>
+<nav class="s-links" aria-label="Site"><a class="{{ 'on' if ep=='main.features_page' }}" href="{{ url_for('main.features_page') }}">Features</a><a class="{{ 'on' if ep in ('main.solutions','main.solution') }}" href="{{ url_for('main.solutions') }}">Solutions</a><a class="{{ 'on' if ep=='main.security' }}" href="{{ url_for('main.security') }}">Security</a><a class="{{ 'on' if ep=='main.faq' }}" href="{{ url_for('main.faq') }}">FAQ</a><a class="{{ 'on' if ep=='main.about' }}" href="{{ url_for('main.about') }}">About</a></nav>
+<button class="icon-btn" data-theme-toggle type="button" aria-label="Switch day or night theme" onclick="var d=document.documentElement;d.dataset.theme=d.dataset.theme=='day'?'night':'day';try{localStorage.setItem('theme',d.dataset.theme)}catch(e){}">◐</button>
+{% if user %}<a class="btn sm" href="{{ url_for('main.dashboard') }}">Open app</a>{% else %}<a class="btn ghost sm" href="{{ url_for('main.login') }}">Sign in</a><a class="btn sm" href="{{ url_for('main.contact') }}">Request a demo</a>{% endif %}</div></nav></header>
+<main>{% with msgs = get_flashed_messages(with_categories=true) %}{% if msgs %}<div class="s-wrap" style="padding-top:20px">{% for c,m in msgs %}<div class="s-flash {{ c }}" role="status">{{ m }}</div>{% endfor %}</div>{% endif %}{% endwith %}
+{% block content %}{% endblock %}</main>
+<footer class="s-foot"><div class="s-wrap"><div><b style="color:var(--text)">{{ site }}</b><br>Paperless hospital records.<br>Built by Ntando Mods.</div>
+<div><b style="color:var(--text)">Product</b><a href="{{ url_for('main.features_page') }}">Features</a><a href="{{ url_for('main.solutions') }}">Solutions</a><a href="{{ url_for('main.security') }}">Security</a></div>
+<div><b style="color:var(--text)">Company</b><a href="{{ url_for('main.about') }}">About</a><a href="{{ url_for('main.faq') }}">FAQ</a><a href="{{ url_for('main.contact') }}">Contact</a><a href="{{ url_for('main.get_started') }}">Get started</a></div></div></footer>
+</body></html>

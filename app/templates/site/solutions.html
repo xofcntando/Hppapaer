@@ -1,0 +1,3 @@
+{% extends "site/base_site.html" %}{% from "site/_ico.html" import ico %}{% block title %}Solutions{% endblock %}{% block content %}
+<section class="s-sec" style="border:0"><div class="s-wrap"><h1 style="font-size:clamp(32px,5vw,50px);letter-spacing:-.02em;margin:0 0 10px">Solutions by department</h1><p class="sub">The same patient record, shaped for each team.</p>
+<div class="s-grid">{% for k,s in solutions.items() %}<a class="s-card" href="{{ url_for('main.solution', slug=k) }}">{{ ico(s.icon) }}<h3>{{ s.title }}</h3><p>{{ s.lead }}</p></a>{% endfor %}</div></div></section>{% endblock %}
