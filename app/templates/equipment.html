@@ -1,0 +1,13 @@
+{% extends "base.html" %}{% block title %}Equipment{% endblock %}{% block content %}
+<div class="pagehead"><div><h1>Equipment register</h1><p class="lede">Status and next service date for devices and machines.</p></div></div>
+<div class="dash" style="grid-template-columns:minmax(0,1.7fr) minmax(0,1fr)">
+<section class="panel"><table><thead><tr><th>Item</th><th>Where</th><th>Next service</th><th>Status</th><th></th></tr></thead><tbody>
+{% for e in items %}<tr><td><b>{{ e.name }}</b><small class="muted mono" style="display:block">{{ e.tag or '' }}</small></td><td>{{ e.department.name if e.department else '' }}{% if e.location %}<small class="muted" style="display:block">{{ e.location }}</small>{% endif %}</td>
+<td>{% if e.next_service %}{{ e.next_service.strftime('%d %b %Y') }} {% if e.next_service<today %}<span class="chip crit">Overdue</span>{% elif e.next_service<=soon %}<span class="chip draft">Due soon</span>{% endif %}{% else %}-{% endif %}</td>
+<td><form method="post" action="{{ url_for('main.equipment_update', eid=e.id) }}"><input type="hidden" name="csrf" value="{{ csrf }}"><select name="status" onchange="this.form.submit()" style="padding:4px 8px;width:auto">{% for s in ['in service','maintenance','out of order'] %}<option {{ 'selected' if s==e.status }}>{{ s }}</option>{% endfor %}</select></form></td>
+<td class="act">{% if user.role in ('admin','clinician') %}<form method="post" action="{{ url_for('main.equipment_update', eid=e.id) }}" class="row" style="flex-wrap:nowrap;gap:4px"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="serviced" value="1"><select name="interval" style="width:auto;padding:4px"><option value="90">3 mo</option><option value="180" selected>6 mo</option><option value="365">12 mo</option></select><button class="btn ghost sm">Serviced</button></form>{% endif %}</td></tr>
+{% else %}<tr><td colspan="5" class="muted" style="padding:20px">No equipment registered.</td></tr>{% endfor %}</tbody></table></section>
+{% if user.role=='admin' %}<form method="post" class="panel"><div class="hd"><h2>Add equipment</h2></div><div class="bd"><input type="hidden" name="csrf" value="{{ csrf }}">
+<label class="f" style="margin-top:0">Name</label><input name="name" required placeholder="Ventilator, ECG machine..."><label class="f">Asset tag</label><input name="tag">
+<label class="f">Department</label><select name="department_id"><option value="">None</option>{% for d in departments %}<option value="{{ d.id }}">{{ d.name }}</option>{% endfor %}</select>
+<label class="f">Location</label><input name="location"><label class="f">Next service</label><input type="date" name="next_service"><button class="btn" style="margin-top:12px">Add</button></div></form>{% endif %}</div>{% endblock %}

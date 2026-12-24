@@ -53,6 +53,7 @@ def create_app():
     from . import departments  # noqa: F401  (departments, appointments, referrals)
     from . import features  # noqa: F401  (vitals, lab, billing, pharmacy stock, roster)
     from . import features2  # noqa: F401  (notes, flags, triage, discharge summary, overview, exports)
+    from . import features3  # noqa: F401  (theatre, incidents, visitors, equipment, vaccinations)
     app.register_blueprint(bp)
 
     with app.app_context():

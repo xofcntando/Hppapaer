@@ -1,0 +1,14 @@
+{% extends "base.html" %}{% block title %}Theatre{% endblock %}{% block content %}
+<div class="pagehead"><div><h1>Operating theatre</h1><p class="lede">Overlapping bookings for the same theatre or surgeon are refused.</p></div><div class="row"><a class="btn ghost sm" href="?view=upcoming">Upcoming</a><a class="btn ghost sm" href="?view=past">Past</a></div></div>
+<div class="dash" style="grid-template-columns:minmax(0,1.7fr) minmax(0,1fr)">
+<section class="panel"><table><thead><tr><th>When</th><th>Theatre</th><th>Patient / procedure</th><th>Surgeon</th><th>Status</th></tr></thead><tbody>
+{% for b in rows %}<tr><td>{{ b.start.strftime('%d %b %H:%M') }}-{{ b.end.strftime('%H:%M') }}</td><td>{{ b.theatre }}</td><td><a href="{{ url_for('main.patient', pid=b.patient_id) }}">{{ b.patient.full_name }}</a><small class="muted" style="display:block">{{ b.procedure }}</small></td><td>{{ b.surgeon.name if b.surgeon else '-' }}</td>
+<td>{% if user.role in ('admin','clinician') %}<form method="post" action="{{ url_for('main.theatre_status', bid=b.id, status='x') }}" onsubmit="this.action=this.action.replace(/\/[^\/]*$/,'/'+this.s.value)"><input type="hidden" name="csrf" value="{{ csrf }}"><select name="s" onchange="this.form.requestSubmit()" style="padding:4px 8px;width:auto">{% for s in ['booked','in progress','done','cancelled'] %}<option {{ 'selected' if s==b.status }}>{{ s }}</option>{% endfor %}</select></form>{% else %}<span class="chip">{{ b.status }}</span>{% endif %}</td></tr>
+{% else %}<tr><td colspan="5" class="muted" style="padding:20px">No cases.</td></tr>{% endfor %}</tbody></table></section>
+{% if user.role in ('admin','clinician') %}<form method="post" class="panel"><div class="hd"><h2>Book a case</h2></div><div class="bd"><input type="hidden" name="csrf" value="{{ csrf }}">
+<label class="f" style="margin-top:0">Patient MRN</label><input name="mrn" required>
+<label class="f">Theatre</label><input name="theatre" list="th" required value="{{ theatres[0] }}"><datalist id="th">{% for t in theatres %}<option value="{{ t }}">{% endfor %}</datalist>
+<label class="f">Procedure</label><input name="procedure" required>
+<label class="f">Surgeon</label><select name="surgeon_id"><option value="">Unassigned</option>{% for u in doctors %}<option value="{{ u.id }}">{{ u.name }}</option>{% endfor %}</select>
+<label class="f">Start</label><input type="datetime-local" name="start" required><label class="f">End</label><input type="datetime-local" name="end" required>
+<label class="f">Notes</label><input name="notes" maxlength="300"><button class="btn" style="margin-top:12px">Book</button></div></form>{% endif %}</div>{% endblock %}

@@ -390,3 +390,71 @@ class Triage(db.Model):
     seen_at = db.Column(db.DateTime)
     by = db.Column(db.Integer, db.ForeignKey("user.id"))
     patient = db.relationship("Patient", backref="triages")
+
+
+class TheatreBooking(db.Model):
+    id = db.Column(db.Integer, primary_key=True)
+    hospital_id = _hid()
+    patient_id = db.Column(db.Integer, db.ForeignKey("patient.id"), nullable=False)
+    theatre = db.Column(db.String(60), nullable=False)
+    procedure = db.Column(db.String(200), nullable=False)
+    surgeon_id = db.Column(db.Integer, db.ForeignKey("user.id"))
+    start = db.Column(db.DateTime, nullable=False)
+    end = db.Column(db.DateTime, nullable=False)
+    status = db.Column(db.String(12), default="booked")  # booked | in progress | done | cancelled
+    notes = db.Column(db.String(300))
+    patient = db.relationship("Patient", backref="theatre_bookings")
+    surgeon = db.relationship("User")
+
+
+class Incident(db.Model):
+    id = db.Column(db.Integer, primary_key=True)
+    hospital_id = _hid()
+    kind = db.Column(db.String(30), nullable=False)
+    severity = db.Column(db.String(10), default="low")  # low | medium | high
+    location = db.Column(db.String(120))
+    patient_id = db.Column(db.Integer, db.ForeignKey("patient.id"))
+    description = db.Column(db.Text, nullable=False)
+    status = db.Column(db.String(12), default="open")  # open | reviewing | closed
+    resolution = db.Column(db.String(400))
+    at = db.Column(db.DateTime, default=now)
+    by = db.Column(db.Integer, db.ForeignKey("user.id"))
+    patient = db.relationship("Patient")
+    reporter = db.relationship("User")
+
+
+class Visitor(db.Model):
+    id = db.Column(db.Integer, primary_key=True)
+    hospital_id = _hid()
+    patient_id = db.Column(db.Integer, db.ForeignKey("patient.id"), nullable=False)
+    name = db.Column(db.String(150), nullable=False)
+    relation = db.Column(db.String(60))
+    id_ref = db.Column(db.String(60))
+    time_in = db.Column(db.DateTime, default=now)
+    time_out = db.Column(db.DateTime)
+    patient = db.relationship("Patient")
+
+
+class Equipment(db.Model):
+    id = db.Column(db.Integer, primary_key=True)
+    hospital_id = _hid()
+    name = db.Column(db.String(150), nullable=False)
+    tag = db.Column(db.String(40))
+    department_id = db.Column(db.Integer, db.ForeignKey("department.id"))
+    location = db.Column(db.String(120))
+    status = db.Column(db.String(14), default="in service")  # in service | maintenance | out of order
+    next_service = db.Column(db.Date)
+    department = db.relationship("Department")
+
+
+class Vaccination(db.Model):
+    id = db.Column(db.Integer, primary_key=True)
+    hospital_id = _hid()
+    patient_id = db.Column(db.Integer, db.ForeignKey("patient.id"), nullable=False)
+    vaccine = db.Column(db.String(100), nullable=False)
+    dose = db.Column(db.String(30))
+    given_on = db.Column(db.Date, nullable=False)
+    next_due = db.Column(db.Date)
+    batch = db.Column(db.String(40))
+    by = db.Column(db.Integer, db.ForeignKey("user.id"))
+    patient = db.relationship("Patient", backref="vaccinations")
