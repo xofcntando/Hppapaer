@@ -51,6 +51,7 @@ def create_app():
     from .views import bp
     from . import hospital  # noqa: F401  (adds ward, medication and task routes to bp)
     from . import departments  # noqa: F401  (departments, appointments, referrals)
+    from . import features  # noqa: F401  (vitals, lab, billing, pharmacy stock, roster)
     app.register_blueprint(bp)
 
     with app.app_context():

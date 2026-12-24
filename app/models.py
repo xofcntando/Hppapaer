@@ -256,3 +256,97 @@ class Referral(db.Model):
     from_dept = db.relationship("Department", foreign_keys=[from_dept_id])
     to_dept = db.relationship("Department", foreign_keys=[to_dept_id])
     author = db.relationship("User", foreign_keys=[created_by])
+
+
+class Vitals(db.Model):
+    id = db.Column(db.Integer, primary_key=True)
+    hospital_id = _hid()
+    patient_id = db.Column(db.Integer, db.ForeignKey("patient.id"), nullable=False)
+    at = db.Column(db.DateTime, default=now)
+    temp = db.Column(db.Float)
+    hr = db.Column(db.Integer)
+    rr = db.Column(db.Integer)
+    spo2 = db.Column(db.Integer)
+    sys = db.Column(db.Integer)
+    dia = db.Column(db.Integer)
+    alert = db.Column(db.Boolean, default=True)  # False = confused / responds only to voice or pain
+    on_o2 = db.Column(db.Boolean, default=False)
+    score = db.Column(db.Integer, default=0)  # early-warning score
+    note = db.Column(db.String(300))
+    by = db.Column(db.Integer, db.ForeignKey("user.id"))
+    patient = db.relationship("Patient", backref="vitals")
+    user = db.relationship("User")
+
+
+class LabOrder(db.Model):
+    """Laboratory test or imaging request with its result."""
+    id = db.Column(db.Integer, primary_key=True)
+    hospital_id = _hid()
+    patient_id = db.Column(db.Integer, db.ForeignKey("patient.id"), nullable=False)
+    test = db.Column(db.String(150), nullable=False)
+    kind = db.Column(db.String(10), default="Lab")  # Lab | Imaging
+    priority = db.Column(db.String(10), default="routine")  # routine | urgent | stat
+    status = db.Column(db.String(12), default="ordered")  # ordered | collected | resulted | cancelled
+    result = db.Column(db.Text)
+    flag = db.Column(db.String(10))  # normal | abnormal | critical
+    ordered_by = db.Column(db.Integer, db.ForeignKey("user.id"))
+    ordered_at = db.Column(db.DateTime, default=now)
+    resulted_by = db.Column(db.Integer, db.ForeignKey("user.id"))
+    resulted_at = db.Column(db.DateTime)
+    patient = db.relationship("Patient", backref="lab_orders")
+    orderer = db.relationship("User", foreign_keys=[ordered_by])
+    resulter = db.relationship("User", foreign_keys=[resulted_by])
+
+
+class Charge(db.Model):
+    id = db.Column(db.Integer, primary_key=True)
+    hospital_id = _hid()
+    patient_id = db.Column(db.Integer, db.ForeignKey("patient.id"), nullable=False)
+    description = db.Column(db.String(200), nullable=False)
+    qty = db.Column(db.Integer, default=1)
+    unit_cents = db.Column(db.Integer, nullable=False)
+    at = db.Column(db.DateTime, default=now)
+    by = db.Column(db.Integer, db.ForeignKey("user.id"))
+    voided = db.Column(db.Boolean, default=False)
+    patient = db.relationship("Patient", backref="charges")
+
+    @property
+    def total_cents(self):
+        return self.qty * self.unit_cents
+
+
+class Payment(db.Model):
+    id = db.Column(db.Integer, primary_key=True)
+    hospital_id = _hid()
+    patient_id = db.Column(db.Integer, db.ForeignKey("patient.id"), nullable=False)
+    amount_cents = db.Column(db.Integer, nullable=False)
+    method = db.Column(db.String(30), default="cash")
+    note = db.Column(db.String(200))
+    at = db.Column(db.DateTime, default=now)
+    by = db.Column(db.Integer, db.ForeignKey("user.id"))
+    patient = db.relationship("Patient", backref="payments")
+
+
+class StockItem(db.Model):
+    """Pharmacy / supply inventory."""
+    id = db.Column(db.Integer, primary_key=True)
+    hospital_id = _hid()
+    name = db.Column(db.String(150), nullable=False)
+    unit = db.Column(db.String(30), default="units")
+    qty = db.Column(db.Integer, default=0)
+    reorder_level = db.Column(db.Integer, default=10)
+    expiry = db.Column(db.Date)
+    department_id = db.Column(db.Integer, db.ForeignKey("department.id"))
+    department = db.relationship("Department")
+
+
+class Shift(db.Model):
+    id = db.Column(db.Integer, primary_key=True)
+    hospital_id = _hid()
+    user_id = db.Column(db.Integer, db.ForeignKey("user.id"), nullable=False)
+    department_id = db.Column(db.Integer, db.ForeignKey("department.id"))
+    start = db.Column(db.DateTime, nullable=False)
+    end = db.Column(db.DateTime, nullable=False)
+    kind = db.Column(db.String(10), default="day")  # day | night | on-call
+    user = db.relationship("User")
+    department = db.relationship("Department")

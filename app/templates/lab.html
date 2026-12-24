@@ -1,0 +1,20 @@
+{% extends "base.html" %}{% block title %}Lab & imaging{% endblock %}{% block content %}
+<div class="pagehead"><div><h1>{{ 'Lab & imaging · ' + p.full_name if p else 'Lab & imaging worklist' }}</h1><p class="lede">Order tests, collect samples, enter results. Critical results raise an urgent task.</p></div>
+{% if p %}<a class="btn ghost sm" href="{{ url_for('main.patient', pid=p.id) }}">Back to patient</a>{% else %}<div class="row"><a class="btn ghost sm" href="?show=open">Open</a><a class="btn ghost sm" href="?show=all">All</a><a class="btn ghost sm" href="?kind=Lab&show={{ show }}">Lab</a><a class="btn ghost sm" href="?kind=Imaging&show={{ show }}">Imaging</a></div>{% endif %}</div>
+<div class="dash" style="grid-template-columns:minmax(0,1.7fr) minmax(0,1fr)">
+<section class="panel"><table><thead><tr><th>Test</th>{% if not p %}<th>Patient</th>{% endif %}<th>Priority</th><th>Status / result</th><th></th></tr></thead><tbody>
+{% for o in rows %}<tr><td><b>{{ o.test }}</b><small class="muted" style="display:block">{{ o.kind }} · {{ o.ordered_at.strftime('%d %b %H:%M') }}{% if o.orderer %} · {{ o.orderer.name }}{% endif %}</small></td>
+{% if not p %}<td><a href="{{ url_for('main.patient', pid=o.patient_id) }}">{{ o.patient.full_name }}</a> <small class="mono muted">{{ o.patient.mrn }}</small></td>{% endif %}
+<td><span class="chip {{ 'crit' if o.priority=='stat' else ('draft' if o.priority=='urgent' else '') }}">{{ o.priority }}</span></td>
+<td>{% if o.status=='resulted' %}<span class="chip {{ 'crit' if o.flag=='critical' else ('draft' if o.flag=='abnormal' else 'final') }}">{{ o.flag }}</span><div style="white-space:pre-wrap;margin-top:4px;font-size:13px">{{ o.result }}</div>{% else %}<span class="chip">{{ o.status }}</span>{% endif %}</td>
+<td class="act">{% if o.status in ('ordered','collected') %}<details><summary class="btn ghost sm" style="display:inline-flex;cursor:pointer">Update</summary><div style="position:absolute;right:20px;z-index:5;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:12px;width:290px;text-align:left">
+{% if o.status=='ordered' %}<form method="post" action="{{ url_for('main.lab_action', oid=o.id, action='collect') }}"><input type="hidden" name="csrf" value="{{ csrf }}"><button class="btn ghost sm" style="margin-bottom:8px">Mark sample collected</button></form>{% endif %}
+<form method="post" action="{{ url_for('main.lab_action', oid=o.id, action='result') }}"><input type="hidden" name="csrf" value="{{ csrf }}"><textarea name="result" rows="3" placeholder="Result" required></textarea><select name="flag" style="margin-top:6px"><option>normal</option><option>abnormal</option><option>critical</option></select><button class="btn sm" style="margin-top:6px">Save result</button></form>
+{% if user.role in ('admin','clinician') %}<form method="post" action="{{ url_for('main.lab_action', oid=o.id, action='cancel') }}" style="margin-top:6px"><input type="hidden" name="csrf" value="{{ csrf }}"><button class="btn danger sm">Cancel order</button></form>{% endif %}</div></details>{% endif %}</td></tr>
+{% else %}<tr><td colspan="5" class="muted" style="padding:20px">Nothing here.</td></tr>{% endfor %}</tbody></table></section>
+{% if user.role in ('admin','clinician') %}<form method="post" action="{{ url_for('main.lab_new') }}" class="panel"><div class="hd"><h2>Order a test</h2></div><div class="bd"><input type="hidden" name="csrf" value="{{ csrf }}">
+<label class="f" style="margin-top:0">Patient MRN</label><input name="mrn" value="{{ p.mrn if p else '' }}" required>
+<label class="f">Type</label><select name="kind"><option>Lab</option><option>Imaging</option></select>
+<label class="f">Test</label><input name="test" list="tests" required><datalist id="tests">{% for k,l in tests.items() %}{% for t in l %}<option value="{{ t }}">{% endfor %}{% endfor %}</datalist>
+<label class="f">Priority</label><select name="priority"><option>routine</option><option>urgent</option><option>stat</option></select>
+<button class="btn" style="margin-top:12px">Order</button></div></form>{% endif %}</div>{% endblock %}

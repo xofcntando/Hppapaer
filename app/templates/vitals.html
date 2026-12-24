@@ -1,0 +1,14 @@
+{% extends "base.html" %}{% block title %}Vitals{% endblock %}{% block content %}
+<div class="pagehead"><div><h1>Vitals · {{ p.full_name }}</h1><p class="lede"><span class="mono">{{ p.mrn }}</span> · Early-warning score: 0-2 low, 3-4 watch, 5-6 urgent review, 7+ emergency. Scores of 5+ raise an urgent task and update the bed status.</p></div><a class="btn ghost sm" href="{{ url_for('main.patient', pid=p.id) }}">Back to patient</a></div>
+<div class="dash" style="grid-template-columns:minmax(0,1.6fr) minmax(0,1fr)">
+<section class="panel"><table><thead><tr><th>Time</th><th>Temp</th><th>HR</th><th>RR</th><th>SpO₂</th><th>BP</th><th>Score</th><th>By</th></tr></thead><tbody>
+{% for v in rows %}<tr><td>{{ v.at.strftime('%d %b %H:%M') }}{% if v.note %}<small class="muted" style="display:block">{{ v.note }}</small>{% endif %}</td><td>{{ v.temp if v.temp is not none else '-' }}</td><td>{{ v.hr or '-' }}</td><td>{{ v.rr or '-' }}</td><td>{{ (v.spo2|string + '%') if v.spo2 else '-' }}{% if v.on_o2 %} <small>O₂</small>{% endif %}</td><td>{{ (v.sys|string + '/' + (v.dia or '?')|string) if v.sys else '-' }}</td>
+<td><span class="chip {{ v.score|score_level }}">{{ v.score }}</span>{% if not v.alert %} <span class="chip crit">Confused</span>{% endif %}</td><td>{{ v.user.name if v.user else '' }}</td></tr>
+{% else %}<tr><td colspan="8" class="muted" style="padding:20px">No observations yet.</td></tr>{% endfor %}</tbody></table></section>
+<form method="post" class="panel"><div class="hd"><h2>Record observations</h2></div><div class="bd"><input type="hidden" name="csrf" value="{{ csrf }}">
+<div class="row" style="gap:8px"><div style="flex:1"><label class="f" style="margin-top:0">Temp °C</label><input name="temp" inputmode="decimal"></div><div style="flex:1"><label class="f" style="margin-top:0">Heart rate</label><input name="hr" inputmode="numeric"></div></div>
+<div class="row" style="gap:8px"><div style="flex:1"><label class="f">Resp. rate</label><input name="rr" inputmode="numeric"></div><div style="flex:1"><label class="f">SpO₂ %</label><input name="spo2" inputmode="numeric"></div></div>
+<div class="row" style="gap:8px"><div style="flex:1"><label class="f">Systolic</label><input name="sys" inputmode="numeric"></div><div style="flex:1"><label class="f">Diastolic</label><input name="dia" inputmode="numeric"></div></div>
+<label class="f"><input type="checkbox" name="alert" value="off" style="width:auto"> Confused / not fully alert</label>
+<label class="f"><input type="checkbox" name="on_o2" style="width:auto"> On supplemental oxygen</label>
+<label class="f">Note</label><input name="note" maxlength="300"><button class="btn" style="margin-top:12px">Save &amp; score</button></div></form></div>{% endblock %}

@@ -7,6 +7,9 @@
   <a class="btn ghost sm" href="{{ url_for('main.meds', pid=p.id) }}">Medication</a>
   <a class="btn ghost sm" href="{{ url_for('main.appointments', mrn=p.mrn) }}#book">Book visit</a>
   <a class="btn ghost sm" href="{{ url_for('main.referrals', mrn=p.mrn) }}#refer">Refer</a>
+  <a class="btn ghost sm" href="{{ url_for('main.vitals', pid=p.id) }}">Vitals</a>
+  <a class="btn ghost sm" href="{{ url_for('main.patient_labs', pid=p.id) }}">Lab &amp; imaging</a>
+  <a class="btn ghost sm" href="{{ url_for('main.billing', pid=p.id) }}">Billing</a>
   <a class="btn ghost sm" href="{{ url_for('main.patient_edit', pid=p.id) }}">Edit details</a>
 </section>
 

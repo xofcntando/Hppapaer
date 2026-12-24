@@ -1,0 +1,17 @@
+{% extends "base.html" %}{% block title %}Stock{% endblock %}{% block content %}
+{% set low = items|selectattr('qty','le',0)|list %}
+<div class="pagehead"><div><h1>Pharmacy &amp; supply stock</h1><p class="lede">Quantities, reorder levels and expiry. Every adjustment is audit-logged.</p></div>
+<form method="get"><input name="q" value="{{ q }}" placeholder="Search items…" aria-label="Search"></form></div>
+<div class="dash" style="grid-template-columns:minmax(0,1.7fr) minmax(0,1fr)">
+<section class="panel"><table><thead><tr><th>Item</th><th>In stock</th><th>Expiry</th><th>Adjust</th><th></th></tr></thead><tbody>
+{% for it in items if not q or q in it.name.lower() %}<tr><td><b>{{ it.name }}</b>{% if it.department %}<small class="muted" style="display:block">{{ it.department.name }}</small>{% endif %}</td>
+<td>{{ it.qty }} {{ it.unit }} {% if it.qty<=0 %}<span class="chip crit">Out</span>{% elif it.qty<=it.reorder_level %}<span class="chip draft">Reorder</span>{% endif %}</td>
+<td>{% if it.expiry %}{{ it.expiry.strftime('%d %b %Y') }} {% if it.expiry<today %}<span class="chip crit">Expired</span>{% elif it.expiry<=soon %}<span class="chip draft">Soon</span>{% endif %}{% else %}-{% endif %}</td>
+<td><form method="post" action="{{ url_for('main.stock_adjust', iid=it.id) }}" class="row" style="flex-wrap:nowrap;gap:6px"><input type="hidden" name="csrf" value="{{ csrf }}"><input name="delta" type="number" placeholder="+/-" style="width:80px" required><input name="reason" placeholder="Reason" style="width:120px"><button class="btn ghost sm">Apply</button></form></td>
+<td class="act">{% if user.role=='admin' %}<form method="post" action="{{ url_for('main.stock_delete', iid=it.id) }}" onsubmit="return confirm('Remove {{ it.name }} from stock?')"><input type="hidden" name="csrf" value="{{ csrf }}"><button class="btn ghost sm">Remove</button></form>{% endif %}</td></tr>
+{% else %}<tr><td colspan="5" class="muted" style="padding:20px">No stock items yet.</td></tr>{% endfor %}</tbody></table></section>
+{% if user.role=='admin' %}<form method="post" class="panel"><div class="hd"><h2>Add stock item</h2></div><div class="bd"><input type="hidden" name="csrf" value="{{ csrf }}">
+<label class="f" style="margin-top:0">Name</label><input name="name" required placeholder="Amoxicillin 500mg">
+<div class="row" style="gap:8px"><div style="flex:1"><label class="f">Quantity</label><input name="qty" type="number" min="0" value="0"></div><div style="flex:1"><label class="f">Unit</label><input name="unit" value="tablets"></div></div>
+<div class="row" style="gap:8px"><div style="flex:1"><label class="f">Reorder at</label><input name="reorder" type="number" min="0" value="20"></div><div style="flex:1"><label class="f">Expiry</label><input name="expiry" type="date"></div></div>
+<label class="f">Department</label><select name="department_id"><option value="">None</option>{% for d in departments %}<option value="{{ d.id }}">{{ d.name }}</option>{% endfor %}</select><button class="btn" style="margin-top:12px">Add</button></div></form>{% endif %}</div>{% endblock %}

@@ -7,12 +7,13 @@ from flask import has_request_context, session
 from sqlalchemy import event
 from sqlalchemy.orm import Session, with_loader_criteria
 
-from .models import (Appointment, Department, Referral, Attachment, AuditLog, Bed, Hospital, MedDose, MedOrder, Patient, Stay, Submission, Task, User, Ward,
+from .models import (Charge, LabOrder, Payment, Shift, StockItem, Vitals, Appointment, Department, Referral, Attachment, AuditLog, Bed, Hospital, MedDose, MedOrder, Patient, Stay, Submission, Task, User, Ward,
                      db, now)
 from .views import SIGN_ROLES, audit, bp, login_required
 
 # ---------- spaces: every hospital only ever sees its own rows ----------
-SCOPED = (Patient, Ward, Task, Submission, Attachment, MedOrder, AuditLog, Department, Appointment, Referral)
+SCOPED = (Patient, Ward, Task, Submission, Attachment, MedOrder, AuditLog, Department, Appointment, Referral,
+          Vitals, LabOrder, Charge, Payment, StockItem, Shift)
 
 
 @event.listens_for(Session, "do_orm_execute")
