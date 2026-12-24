@@ -396,3 +396,9 @@ tr.dueRow{background:color-mix(in srgb,var(--crit) 8%,transparent)}
 .bed .st{width:auto}
 .bed .person{min-width:0}
 td.act form.row{flex-wrap:wrap!important}
+.lockup{display:flex;align-items:center;gap:14px}
+.lockup img{width:56px;height:56px;border-radius:14px;border:0;box-shadow:0 8px 30px -8px #f5a62399}
+.lockup b{display:block;font-size:30px;font-weight:800;letter-spacing:-.02em;background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent;line-height:1}
+.lockup small{display:block;color:#8a94a8;font-size:13px;margin-top:4px}
+.lockup.print{gap:8px}.lockup.print b{font-size:20px;display:inline;color:#b36b00;background:none}
+.login .art .lockup img{width:56px;border:0}

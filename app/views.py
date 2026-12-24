@@ -52,7 +52,7 @@ def inject():
     if "csrf" not in session:
         session["csrf"] = secrets.token_hex(16)
     ctx = {"asset_v": ASSET_V, "user": g.get("user"), "csrf": session["csrf"],
-           "org": current_app.config["ORG_NAME"], "today": date.today(),
+           "org": current_app.config["ORG_NAME"], "site": current_app.config["SITE_NAME"], "today": date.today(),
            "ranges": VITAL_RANGES, "draft_count": 0, "flashes": [[c, m] for c, m in get_flashed_messages(with_categories=True)]}
     if g.get("user"):
         ctx["draft_count"] = Submission.query.filter_by(status="draft").count()

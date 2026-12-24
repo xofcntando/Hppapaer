@@ -1,6 +1,6 @@
 <!doctype html><html lang="en" data-theme="night"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>{% block title %}Records{% endblock %} · NTANDOMODS</title>
-<link rel="icon" href="{{ url_for('static', filename='img/favicon.png') }}">
+<title>{% block title %}Records{% endblock %} · {{ site }}</title>
+<link rel="icon" type="image/svg+xml" href="{{ url_for('static', filename='img/favicon.svg') }}">
 <link rel="preload" href="{{ url_for('static', filename='fonts/sg-600.ttf') }}" as="font" type="font/ttf" crossorigin>
 <script>try{var t=localStorage.getItem("theme");document.documentElement.dataset.theme=t||(matchMedia("(prefers-color-scheme: light)").matches?"day":"night");var m=localStorage.getItem("motion");if(m)document.documentElement.dataset.motion=m}catch(e){}</script>
 <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}?v={{ asset_v }}"></head><body>
@@ -19,13 +19,14 @@
 <symbol id="i-file" viewBox="0 0 24 24"><path d="M6 3h8l5 5v13H6zM14 3v5h5"/></symbol>
 <symbol id="i-bed" viewBox="0 0 24 24"><path d="M3 18V6M3 14h18v4M21 14v-2a3 3 0 00-3-3h-7v5"/><circle cx="7" cy="11" r="1.5"/></symbol>
 <symbol id="i-check" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="M8 12l3 3 5-6"/></symbol>
+<symbol id="i-sound" viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9zM16.500 8.500a5 5 0 010 7M19 6a8.500 8.500 0 010 12"/></symbol>
 <symbol id="i-alert" viewBox="0 0 24 24"><path d="M12 3l10 18H2zM12 10v5M12 18v.5"/></symbol>
 </defs></svg>
 {% if user %}
 <div class="bg" aria-hidden="true"><i></i><i></i><i></i></div>
 <div class="shell">
 <nav class="rail" aria-label="Main">
-  <img class="mark" src="{{ url_for('static', filename='img/mark.png') }}" alt="NTANDOMODS">
+  <img class="mark" src="{{ url_for('static', filename='img/site-mark.svg') }}" alt="{{ site }}">
   {% set ep = request.endpoint or '' %}
   <a class="nav {{ 'on' if ep=='main.dashboard' }}" href="{{ url_for('main.dashboard') }}"><svg class="ico"><use href="#i-home"/></svg>Today{% if draft_count %}<span class="badge-n" title="Drafts waiting">{{ draft_count }}</span>{% endif %}</a>
   <a class="nav {{ 'on' if ep in ('main.patients','main.patient','main.patient_edit','main.form_new','main.submission','main.submission_edit') }}" href="{{ url_for('main.patients') }}"><svg class="ico"><use href="#i-users"/></svg>Patients</a>
@@ -46,6 +47,7 @@
   <button class="icon-btn" data-theme-toggle type="button" aria-label="Switch day or night theme"><svg class="ico"><use href="#i-sun"/></svg></button>
   <div class="who"><button type="button" data-menu aria-label="Account menu"><span class="avatar">{{ user.name|initials }}</span>{{ user.name.split()[0] }}</button>
     <div class="menu"><div class="who-info">{{ user.email }}<br>Role: {{ user.role }}</div>
+      <button type="button" data-sound-toggle><svg class="ico sm"><use href="#i-sound"/></svg><span id="sound-label">Ambient sound: off</span></button>
       <button type="button" data-motion-toggle><svg class="ico sm"><use href="#i-sun"/></svg><span id="motion-label">Animations</span></button>
       <a href="{{ url_for('main.account_password') }}"><svg class="ico sm"><use href="#i-key"/></svg>Change password</a>
       <form method="post" action="{{ url_for('main.logout') }}"><input type="hidden" name="csrf" value="{{ csrf }}"><button><svg class="ico sm"><use href="#i-out"/></svg>Sign out</button></form></div></div>
@@ -58,5 +60,6 @@
 {% else %}{% block bare %}{% endblock %}{% endif %}
 <script type="application/json" id="flashes">{{ flashes|tojson }}</script>
 <script src="{{ url_for('static', filename='app.js') }}?v={{ asset_v }}" defer></script>
+<audio id="ambient" loop preload="none" src="{{ url_for('static', filename='audio/ambient.mp3') }}?v={{ asset_v }}"></audio>
 <script src="{{ url_for('static', filename='bg.js') }}?v={{ asset_v }}" defer></script>
 </body></html>

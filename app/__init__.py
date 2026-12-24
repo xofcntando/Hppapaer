@@ -37,6 +37,7 @@ def create_app():
         SESSION_COOKIE_SECURE=bool(os.environ.get("RENDER")),
         PERMANENT_SESSION_LIFETIME=60 * 60 * 8,
         MAX_CONTENT_LENGTH=8 * 1024 * 1024,
+        SITE_NAME=os.environ.get("SITE_NAME", "CareLedger"),
         ORG_NAME=os.environ.get("ORG_NAME", "Your Hospital Name"),
     )
     if os.environ.get("RENDER") and not os.environ.get("SECRET_KEY"):

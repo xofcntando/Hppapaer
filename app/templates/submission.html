@@ -11,7 +11,7 @@
 </div>{% endif %}
 <article class="paper">
 <header><div><h1>{{ s.template.name }}</h1><div class="org">{{ org }}</div></div>
-<img src="{{ url_for('static', filename='img/logo-lockup.png') }}" alt="" style="height:42px;background:#0b0e14;border-radius:4px;padding:2px"></header>
+<span class="lockup print"><img src="{{ url_for('static', filename='img/site-mark.svg') }}" alt="" style="height:36px"><b>{{ site }}</b></span></header>
 <div class="id"><span><b>Patient:</b> {{ s.patient.full_name }}</span><span><b>MRN:</b> {{ s.patient.mrn }}</span>
 <span><b>DOB:</b> {{ s.patient.dob.strftime('%d %b %Y') }}</span><span><b>Sex:</b> {{ s.patient.sex or '—' }}</span></div>
 {% for sec in s.template.schema %}<h3>{{ sec.title }}</h3><dl>

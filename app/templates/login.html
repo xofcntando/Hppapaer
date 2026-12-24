@@ -4,9 +4,9 @@
 <svg class="ecg" viewBox="0 0 1000 150" preserveAspectRatio="none" aria-hidden="true"><defs><linearGradient id="ecg-g" x1="0" x2="1"><stop offset="0" stop-color="#fcd77a"/><stop offset="1" stop-color="#ee7d2e"/></linearGradient></defs>
 <path class="trail" pathLength="1" d="M0 80 H120 l12-8 12 8 H230 l14 0 8 34 14-96 14 120 10-58 H400 l14-14 22 14 H560 l12-8 12 8 H650 l14 0 8 34 14-96 14 120 10-58 H830 l14-14 22 14 H1000"/>
 <path class="beat" pathLength="1" d="M0 80 H120 l12-8 12 8 H230 l14 0 8 34 14-96 14 120 10-58 H400 l14-14 22 14 H560 l12-8 12 8 H650 l14 0 8 34 14-96 14 120 10-58 H830 l14-14 22 14 H1000"/></svg>
-<img src="{{ url_for('static', filename='img/logo-lockup.png') }}" alt="NTANDOMODS - Systems, made with love">
+<div class="lockup"><img src="{{ url_for('static', filename='img/site-mark.svg') }}" alt=""><div><b>{{ site }}</b><small>Paperless care records</small></div></div>
 <div><h2>Every chart, one place.</h2><p>Forms are filled once, signed once, and findable in seconds. The clipboard stays at the bedside; the record stays in order.</p></div>
-<span style="color:#8a94a8;font-size:13px">{{ org }}</span></section>
+<div style="display:flex;justify-content:space-between;align-items:center"><span style="color:#8a94a8;font-size:13px">{{ org }}</span><button type="button" class="btn ghost sm" data-sound-toggle style="background:#0f141d;color:#e9edf4"><svg class="ico sm"><use href="#i-sound"/></svg><span id="sound-label">Play ambient sound</span></button></div></section>
 <section class="form"><form method="post"><input type="hidden" name="csrf" value="{{ csrf }}">
 <h1>Sign in</h1><p class="lede">Use the account your administrator created for you.</p>
 <label class="f" for="email">Email</label><input id="email" type="email" name="email" required autofocus autocomplete="username">

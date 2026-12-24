@@ -274,4 +274,26 @@
       });
     }
   }
+
+  /* ---- ambient sound (opt-in; browsers need a click to start audio) ---- */
+  const au = document.getElementById("ambient");
+  if (au) {
+    au.volume = 0.5;
+    const paint = () => $$("#sound-label").forEach((l) => (l.textContent = au.paused ? (l.closest(".art") ? "Play ambient sound" : "Ambient sound: off") : (l.closest(".art") ? "Pause ambient sound" : "Ambient sound: on")));
+    const play = () => au.play().then(paint).catch(() => {});
+    const t0 = +localStorage.getItem("soundAt") || 0;
+    if (localStorage.getItem("sound") === "on") {
+      if (t0) au.currentTime = t0;
+      play();
+      const once = () => { if (au.paused && localStorage.getItem("sound") === "on") play(); };
+      addEventListener("pointerdown", once, { once: true });
+    }
+    setInterval(() => { if (!au.paused) localStorage.setItem("soundAt", au.currentTime); }, 1500);
+    document.addEventListener("click", (e) => {
+      if (!e.target.closest("[data-sound-toggle]")) return;
+      if (au.paused) { localStorage.setItem("sound", "on"); play(); } else { au.pause(); localStorage.setItem("sound", "off"); }
+      paint();
+    });
+    au.addEventListener("play", paint); au.addEventListener("pause", paint); paint();
+  }
 })();
