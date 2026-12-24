@@ -54,4 +54,5 @@
 {% else %}{% block bare %}{% endblock %}{% endif %}
 <script type="application/json" id="flashes">{{ flashes|tojson }}</script>
 <script src="{{ url_for('static', filename='app.js') }}?v={{ asset_v }}" defer></script>
+<script src="{{ url_for('static', filename='bg.js') }}?v={{ asset_v }}" defer></script>
 </body></html>

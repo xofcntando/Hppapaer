@@ -359,3 +359,11 @@ a.t:hover{text-decoration:none}
 @media(max-width:720px){.bg i{filter:blur(60px)}}
 @media(prefers-reduced-motion:reduce){html:not([data-motion=on]) .ecg .beat{stroke-dasharray:none;filter:none}}
 html[data-motion=off] .ecg .beat{stroke-dasharray:none;filter:none}
+
+/* live canvas background (static/bg.js) */
+canvas.fx{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;display:block}
+.bg canvas.fx{z-index:0}
+.art>canvas.fx{position:absolute;z-index:1}
+/* let the animation show through the cards a little */
+.panel{background:color-mix(in srgb,var(--surface) 86%,transparent);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
+@media print{canvas.fx,.bg{display:none!important}}

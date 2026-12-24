@@ -29,7 +29,7 @@ def audit(action, target="", detail=""):
 
 
 import os as _os
-ASSET_V = str(int(max(_os.path.getmtime(_os.path.join(_os.path.dirname(__file__), "static", f)) for f in ("style.css", "app.js"))))
+ASSET_V = str(int(max(_os.path.getmtime(_os.path.join(_os.path.dirname(__file__), "static", f)) for f in ("style.css", "app.js", "bg.js"))))
 
 
 @bp.before_app_request
