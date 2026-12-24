@@ -1,0 +1,24 @@
+{% extends "base.html" %}{% block title %}Overview{% endblock %}{% block content %}
+{% macro stat(label, value, href=None, bad=False) %}<a class="panel" {% if href %}href="{{ href }}"{% endif %} style="display:block;padding:14px 18px;color:var(--text);text-decoration:none"><small class="muted">{{ label }}</small><div style="font-size:26px;font-weight:700;color:{{ 'var(--crit)' if bad else 'inherit' }}">{{ value }}</div></a>{% endmacro %}
+<div class="pagehead"><div><h1>Hospital overview</h1><p class="lede">Live numbers across beds, queues, orders, stock and money.</p></div>
+{% if user.role=='admin' %}<div class="row"><a class="btn ghost sm" href="{{ url_for('main.export', what='patients') }}">Export patients</a><a class="btn ghost sm" href="{{ url_for('main.export', what='billing') }}">Export billing</a><a class="btn ghost sm" href="{{ url_for('main.export', what='stock') }}">Export stock</a></div>{% endif %}</div>
+<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:12px;margin-bottom:24px">
+{{ stat('Bed occupancy', s.occ ~ ' / ' ~ s.beds, url_for('main.beds')) }}
+{{ stat('Critical patients', s.crit, url_for('main.beds'), s.crit>0) }}
+{{ stat('Admitted today', s.adm) }}{{ stat('Discharged today', s.dis) }}
+{{ stat('Waiting in triage', s.waiting, url_for('main.triage')) }}
+{{ stat('Triage targets missed', s.breached, url_for('main.triage'), s.breached>0) }}
+{{ stat('Visits today', s.appts, url_for('main.appointments', view='today')) }}
+{{ stat('Open lab/imaging', s.labs, url_for('main.lab')) }}
+{{ stat('STAT orders open', s.stat_labs, url_for('main.lab'), s.stat_labs>0) }}
+{{ stat('Referrals pending', s.refs, url_for('main.referrals')) }}
+{{ stat('Overdue medication', s.overdue_meds, none, s.overdue_meds>0) }}
+{{ stat('Open tasks', s.tasks, url_for('main.tasks')) }}
+{{ stat('Outstanding bills', s.outstanding|money) }}{{ stat('Patients on file', s.patients, url_for('main.patients')) }}</div>
+<div class="dash" style="grid-template-columns:minmax(0,1.2fr) minmax(0,1fr)">
+<section class="panel"><div class="hd"><h2>Occupancy by department</h2></div><div class="bd">
+{% for x in depts %}<div style="margin-bottom:12px"><div class="row spread"><a href="{{ url_for('main.department', did=x.d.id) }}">{{ x.d.name }}</a><span class="muted">{{ x.occ }}/{{ x.beds }}</span></div><span class="occbar" style="display:block"><i style="width:{{ (x.occ*100//x.beds) }}%"></i></span></div>{% else %}<p class="muted">Link wards to departments to see this.</p>{% endfor %}</div></section>
+<section class="panel"><div class="hd"><h2>Stock alerts</h2></div><div class="bd">
+{% for i in low %}<div><span class="chip {{ 'crit' if i.qty<=0 else 'draft' }}">{{ 'Out' if i.qty<=0 else 'Low' }}</span> {{ i.name }} <small class="muted">{{ i.qty }} {{ i.unit }}</small></div>{% endfor %}
+{% for i in expiring %}<div><span class="chip draft">Expiry</span> {{ i.name }} <small class="muted">{{ i.expiry.strftime('%d %b %Y') }}</small></div>{% endfor %}
+{% if not low and not expiring %}<p class="muted">Nothing needs attention.</p>{% endif %}</div></section></div>{% endblock %}

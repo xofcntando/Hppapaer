@@ -350,3 +350,43 @@ class Shift(db.Model):
     kind = db.Column(db.String(10), default="day")  # day | night | on-call
     user = db.relationship("User")
     department = db.relationship("Department")
+
+
+class Note(db.Model):
+    """Progress / nursing / handover notes and discharge summaries."""
+    id = db.Column(db.Integer, primary_key=True)
+    hospital_id = _hid()
+    patient_id = db.Column(db.Integer, db.ForeignKey("patient.id"), nullable=False)
+    kind = db.Column(db.String(20), default="progress")  # progress | nursing | doctor round | handover | discharge
+    text = db.Column(db.Text, nullable=False)
+    at = db.Column(db.DateTime, default=now)
+    by = db.Column(db.Integer, db.ForeignKey("user.id"))
+    patient = db.relationship("Patient", backref="notes")
+    user = db.relationship("User")
+
+
+class PatientFlag(db.Model):
+    """Safety alerts shown on the patient banner: fall risk, isolation, DNR, ..."""
+    id = db.Column(db.Integer, primary_key=True)
+    hospital_id = _hid()
+    patient_id = db.Column(db.Integer, db.ForeignKey("patient.id"), nullable=False)
+    kind = db.Column(db.String(30), nullable=False)
+    detail = db.Column(db.String(200))
+    active = db.Column(db.Boolean, default=True)
+    at = db.Column(db.DateTime, default=now)
+    by = db.Column(db.Integer, db.ForeignKey("user.id"))
+    patient = db.relationship("Patient", backref="flags")
+
+
+class Triage(db.Model):
+    """Emergency / outpatient arrival queue."""
+    id = db.Column(db.Integer, primary_key=True)
+    hospital_id = _hid()
+    patient_id = db.Column(db.Integer, db.ForeignKey("patient.id"), nullable=False)
+    complaint = db.Column(db.String(300), nullable=False)
+    category = db.Column(db.Integer, default=3)  # 1 resuscitation ... 5 non-urgent
+    status = db.Column(db.String(12), default="waiting")  # waiting | seen | admitted | left
+    arrived_at = db.Column(db.DateTime, default=now)
+    seen_at = db.Column(db.DateTime)
+    by = db.Column(db.Integer, db.ForeignKey("user.id"))
+    patient = db.relationship("Patient", backref="triages")

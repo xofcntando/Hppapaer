@@ -1,0 +1,15 @@
+{% extends "base.html" %}{% block title %}Triage{% endblock %}{% block content %}
+<div class="pagehead"><div><h1>Triage queue</h1><p class="lede">Sorted by urgency, then arrival. Red wait times mean the target for that category has been missed.</p></div></div>
+<div class="dash" style="grid-template-columns:minmax(0,1.7fr) minmax(0,1fr)"><div>
+<section class="panel" style="margin-bottom:18px"><div class="hd"><h2>Waiting ({{ waiting|length }})</h2></div><table><thead><tr><th>Cat.</th><th>Patient</th><th>Waiting</th><th></th></tr></thead><tbody>
+{% for t in waiting %}{% set m = ((now - t.arrived_at).total_seconds() // 60)|int %}<tr><td><span class="chip {{ T[t.category][2] }}">{{ t.category }} · {{ T[t.category][0] }}</span></td>
+<td><a href="{{ url_for('main.patient', pid=t.patient_id) }}">{{ t.patient.full_name }}</a><small class="muted" style="display:block">{{ t.complaint }}</small></td>
+<td><b style="color:{{ 'var(--crit)' if m > T[t.category][1] else 'inherit' }}">{{ m }} min</b><small class="muted" style="display:block">target {{ 'immediate' if T[t.category][1]==0 else T[t.category][1] ~ ' min' }}</small></td>
+<td class="act"><div class="row" style="justify-content:flex-end;flex-wrap:nowrap">{% for s,l in [('seen','Seen'),('admitted','Admit'),('left','Left')] %}<form method="post" action="{{ url_for('main.triage_status', tid=t.id, status=s) }}"><input type="hidden" name="csrf" value="{{ csrf }}"><button class="btn ghost sm">{{ l }}</button></form>{% endfor %}</div></td></tr>
+{% else %}<tr><td colspan="4" class="muted" style="padding:20px">Queue is empty.</td></tr>{% endfor %}</tbody></table></section>
+<section class="panel"><div class="hd"><h2>Today, already handled</h2></div><table><tbody>{% for t in done %}<tr><td>{{ t.arrived_at.strftime('%H:%M') }}</td><td>{{ t.patient.full_name }}</td><td><span class="chip">{{ t.status }}</span></td></tr>{% else %}<tr><td class="muted" style="padding:16px">None yet.</td></tr>{% endfor %}</tbody></table></section></div>
+<form method="post" class="panel"><div class="hd"><h2>Add arrival</h2></div><div class="bd"><input type="hidden" name="csrf" value="{{ csrf }}">
+<label class="f" style="margin-top:0">Patient MRN</label><input name="mrn" required>
+<label class="f">Presenting complaint</label><input name="complaint" required maxlength="300">
+<label class="f">Category</label><select name="category">{% for k,v in T.items() %}<option value="{{ k }}" {{ 'selected' if k==3 }}>{{ k }} · {{ v[0] }}</option>{% endfor %}</select>
+<button class="btn" style="margin-top:12px">Add to queue</button></div></form></div>{% endblock %}

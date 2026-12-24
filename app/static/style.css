@@ -403,3 +403,4 @@ td.act form.row{flex-wrap:wrap!important}
 .lockup.print{gap:8px}.lockup.print b{font-size:20px;display:inline;color:#b36b00;background:none}
 .login .art .lockup img{width:56px;border:0}
 .lockup img,.rail .mark{border-radius:0;box-shadow:none;filter:drop-shadow(0 6px 14px #f5a62344)}
+@media print{.noprint{display:none!important}}

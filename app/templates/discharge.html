@@ -1,0 +1,17 @@
+{% extends "base.html" %}{% block title %}Discharge summary{% endblock %}{% block content %}
+<div class="pagehead"><div><h1>Discharge summary</h1><p class="lede">Saved summaries are kept in the notes timeline. Print this page to give the patient a copy.</p></div><div class="row"><button class="btn ghost sm" onclick="window.print()">Print</button><a class="btn ghost sm" href="{{ url_for('main.patient', pid=p.id) }}">Back to patient</a></div></div>
+<section class="panel" style="padding:24px;margin-bottom:18px">
+<h2 style="margin-top:0">{{ p.full_name }} <small class="mono muted">{{ p.mrn }}</small></h2>
+<p class="muted">{{ p.dob|age }} yrs · DOB {{ p.dob.strftime('%d %b %Y') }} · {{ p.sex or '-' }}{% if p.next_of_kin %} · Next of kin: {{ p.next_of_kin }}{% endif %}</p>
+{% if stay %}<p><b>Admission:</b> {{ stay.admitted_at.strftime('%d %b %Y %H:%M') }}{% if stay.discharged_at %} to {{ stay.discharged_at.strftime('%d %b %Y %H:%M') }}{% else %} (still admitted){% endif %} · {{ stay.bed.ward.name }} · {{ stay.bed.label }}<br><b>Reason:</b> {{ stay.reason or '-' }}{% if stay.discharge_note %}<br><b>Discharge note:</b> {{ stay.discharge_note }}{% endif %}</p>{% endif %}
+{% if flags %}<p><b>Alerts:</b> {% for f in flags %}{{ f.kind }}{% if f.detail %} ({{ f.detail }}){% endif %}{% if not loop.last %}, {% endif %}{% endfor %}</p>{% endif %}
+{% if saved %}{% for k,l in [('DIAGNOSIS','Diagnosis'),('TREATMENT','Treatment given'),('INSTRUCTIONS','Instructions at home'),('FOLLOW-UP','Follow-up')] %}<p><b>{{ l }}:</b> <span style="white-space:pre-wrap">{{ parts.get(k) or '-' }}</span></p>{% endfor %}<p class="muted" style="font-size:13px">Written {{ saved.at.strftime('%d %b %Y %H:%M') }} by {{ saved.user.name if saved.user else '' }}</p>{% endif %}
+<h3>Current medication</h3>{% if meds %}<ul>{% for m in meds %}<li>{{ m.drug }} {{ m.dose }} {{ m.route }}{% if m.interval_h %}, every {{ m.interval_h }}h{% endif %}</li>{% endfor %}</ul>{% else %}<p class="muted">None active.</p>{% endif %}
+<h3>Results</h3>{% if labs %}<ul>{% for l in labs %}<li>{{ l.test }} ({{ l.resulted_at.strftime('%d %b') }}, {{ l.flag }}): {{ l.result }}</li>{% endfor %}</ul>{% else %}<p class="muted">No results on file.</p>{% endif %}
+{% if vit %}<h3>Latest observations</h3><p>{{ vit.at.strftime('%d %b %H:%M') }}: temp {{ vit.temp or '-' }}, HR {{ vit.hr or '-' }}, RR {{ vit.rr or '-' }}, SpO₂ {{ vit.spo2 or '-' }}, BP {{ vit.sys or '-' }}/{{ vit.dia or '-' }}</p>{% endif %}</section>
+{% if user.role in ('admin','clinician') %}<form method="post" class="panel noprint"><div class="hd"><h2>{{ 'Update' if saved else 'Write' }} summary</h2></div><div class="bd"><input type="hidden" name="csrf" value="{{ csrf }}">
+<label class="f" style="margin-top:0">Diagnosis</label><textarea name="diagnosis" rows="2" required>{{ parts.get('DIAGNOSIS','') }}</textarea>
+<label class="f">Treatment given</label><textarea name="treatment" rows="3">{{ parts.get('TREATMENT','') }}</textarea>
+<label class="f">Instructions at home</label><textarea name="instructions" rows="3">{{ parts.get('INSTRUCTIONS','') }}</textarea>
+<label class="f">Follow-up</label><input name="followup" value="{{ parts.get('FOLLOW-UP','') }}" placeholder="Review in OPD in 2 weeks">
+<button class="btn" style="margin-top:12px">Save summary</button></div></form>{% endif %}{% endblock %}

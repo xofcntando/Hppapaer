@@ -2,7 +2,7 @@
 <section class="banner">
   <span class="avatar lg">{{ p.full_name|initials }}</span>
   <div class="grow"><h1>{{ p.full_name }}</h1>
-    <div class="facts"><span><b>{{ p.dob|age }}</b> yrs · {{ p.dob.strftime('%d %b %Y') }}</span><span>{{ p.sex or 'Sex not recorded' }}</span><span class="mono">{{ p.mrn }}</span><span>{{ p.phone or 'No phone' }}</span></div></div>
+    <div class="facts"><span><b>{{ p.dob|age }}</b> yrs · {{ p.dob.strftime('%d %b %Y') }}</span><span>{{ p.sex or 'Sex not recorded' }}</span><span class="mono">{{ p.mrn }}</span><span>{{ p.phone or 'No phone' }}</span></div>{% for f in patient_flags(p.id) %}<span class="chip {{ 'crit' if f.kind.startswith('DNR') or f.kind.startswith('Isol') else 'draft' }}" title="{{ f.detail or '' }}" style="margin:8px 6px 0 0">{{ f.kind }}{% if f.detail %}: {{ f.detail }}{% endif %}</span>{% endfor %}</div>
   {% if allergy %}<div class="alert" role="alert"><svg class="ico"><use href="#i-alert"/></svg><div><b>Allergies</b>{{ allergy }}</div></div>{% endif %}
   <a class="btn ghost sm" href="{{ url_for('main.meds', pid=p.id) }}">Medication</a>
   <a class="btn ghost sm" href="{{ url_for('main.appointments', mrn=p.mrn) }}#book">Book visit</a>
@@ -10,6 +10,8 @@
   <a class="btn ghost sm" href="{{ url_for('main.vitals', pid=p.id) }}">Vitals</a>
   <a class="btn ghost sm" href="{{ url_for('main.patient_labs', pid=p.id) }}">Lab &amp; imaging</a>
   <a class="btn ghost sm" href="{{ url_for('main.billing', pid=p.id) }}">Billing</a>
+  <a class="btn ghost sm" href="{{ url_for('main.notes', pid=p.id) }}">Notes</a>
+  <a class="btn ghost sm" href="{{ url_for('main.discharge_summary', pid=p.id) }}">Discharge</a>
   <a class="btn ghost sm" href="{{ url_for('main.patient_edit', pid=p.id) }}">Edit details</a>
 </section>
 
