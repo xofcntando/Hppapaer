@@ -74,7 +74,9 @@
 </header>
 <main id="main">
 {% block content %}{% endblock %}
-</main></div></div>
+</main>
+<footer class="app-foot noprint"><span>&copy; {{ today.year }} {{ site }} · {{ org }}</span><span class="grow"></span>
+<a href="{{ url_for('main.security') }}">Security</a><a href="{{ url_for('main.faq') }}">FAQ</a><a href="{{ url_for('main.contact') }}">Help &amp; contact</a><span>Built by Ntando Mods</span></footer></div></div>
 <div class="pal" id="palette" role="dialog" aria-label="Search"><div class="box"><input placeholder="Search by name, MRN or phone…" aria-label="Search" autocomplete="off"><ul></ul>
 <div class="foot"><span><kbd>↑</kbd> <kbd>↓</kbd> move</span><span><kbd>Enter</kbd> open</span><span><kbd>Esc</kbd> close</span></div></div></div>
 {% else %}{% block bare %}{% endblock %}{% endif %}

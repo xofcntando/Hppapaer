@@ -4,7 +4,7 @@
 <meta property="og:title" content="{{ site }} - paperless hospital records"><meta property="og:type" content="website">
 <link rel="icon" type="image/svg+xml" href="{{ url_for('static', filename='img/favicon.svg') }}">
 <script>try{var t=localStorage.getItem("theme");document.documentElement.dataset.theme=t||(matchMedia("(prefers-color-scheme: light)").matches?"day":"night")}catch(e){}</script>
-<link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}?v={{ asset_v }}"></head><body>
+<link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}?v={{ asset_v }}"></head><body id="top">
 {% set ep = request.endpoint %}
 <header class="s-nav"><div class="s-wrap"><a class="s-brand" href="{{ url_for('main.dashboard') }}"><img src="{{ url_for('static', filename='img/site-mark.svg') }}" alt="">{{ site }}</a>
 <nav class="s-links" aria-label="Site"><a class="{{ 'on' if ep=='main.features_page' }}" href="{{ url_for('main.features_page') }}">Features</a><a class="{{ 'on' if ep in ('main.solutions','main.solution') }}" href="{{ url_for('main.solutions') }}">Solutions</a><a class="{{ 'on' if ep=='main.security' }}" href="{{ url_for('main.security') }}">Security</a><a class="{{ 'on' if ep=='main.faq' }}" href="{{ url_for('main.faq') }}">FAQ</a><a class="{{ 'on' if ep=='main.about' }}" href="{{ url_for('main.about') }}">About</a></nav>
@@ -12,7 +12,9 @@
 {% if user %}<a class="btn sm" href="{{ url_for('main.dashboard') }}">Open app</a>{% else %}<a class="btn ghost sm" href="{{ url_for('main.login') }}">Sign in</a><a class="btn sm" href="{{ url_for('main.contact') }}">Request a demo</a>{% endif %}</div></nav></header>
 <main>{% with msgs = get_flashed_messages(with_categories=true) %}{% if msgs %}<div class="s-wrap" style="padding-top:20px">{% for c,m in msgs %}<div class="s-flash {{ c }}" role="status">{{ m }}</div>{% endfor %}</div>{% endif %}{% endwith %}
 {% block content %}{% endblock %}</main>
-<footer class="s-foot"><div class="s-wrap"><div><b style="color:var(--text)">{{ site }}</b><br>Paperless hospital records.<br>Built by Ntando Mods.</div>
-<div><b style="color:var(--text)">Product</b><a href="{{ url_for('main.features_page') }}">Features</a><a href="{{ url_for('main.solutions') }}">Solutions</a><a href="{{ url_for('main.security') }}">Security</a></div>
-<div><b style="color:var(--text)">Company</b><a href="{{ url_for('main.about') }}">About</a><a href="{{ url_for('main.faq') }}">FAQ</a><a href="{{ url_for('main.contact') }}">Contact</a><a href="{{ url_for('main.get_started') }}">Get started</a></div></div></footer>
+<footer class="s-foot"><div class="s-wrap"><div style="max-width:300px"><b style="color:var(--text);font-size:16px">{{ site }}</b><p style="margin:8px 0">Paperless hospital records: forms, wards, departments, lab, pharmacy, theatre and billing in one secure system.</p><a class="btn sm" href="{{ url_for('main.contact') }}">Request a demo</a></div>
+<div><b style="color:var(--text)">Product</b><a href="{{ url_for('main.features_page') }}">Features</a><a href="{{ url_for('main.solutions') }}">Solutions</a><a href="{{ url_for('main.security') }}">Security &amp; privacy</a><a href="{{ url_for('main.get_started') }}">Get started</a></div>
+<div><b style="color:var(--text)">Solutions</b>{% for k,x in solutions.items() %}<a href="{{ url_for('main.solution', slug=k) }}">{{ x.title }}</a>{% endfor %}</div>
+<div><b style="color:var(--text)">Company</b><a href="{{ url_for('main.about') }}">About</a><a href="{{ url_for('main.faq') }}">FAQ</a><a href="{{ url_for('main.contact') }}">Contact</a><a href="{{ url_for('main.login') }}">Staff sign in</a></div></div>
+<div class="s-wrap s-legal"><span>&copy; {{ today.year }} {{ site }}. Built by Ntando Mods.</span><span>Not a certified medical record system. Get a compliance review before holding real patient data.</span><a href="#top" style="display:inline">Back to top ↑</a></div></footer>
 </body></html>
